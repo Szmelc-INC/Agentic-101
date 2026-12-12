@@ -11,6 +11,8 @@ const entries = atom({ plugin: 'teleprompter', key: 'entries' } as const, [], { 
 const cursor = atom({ plugin: 'teleprompter', key: 'cursor' } as const, -1)
 const hidden = atom({ plugin: 'teleprompter', key: 'hidden' } as const, false)
 const expanded = atom({ plugin: 'teleprompter', key: 'expanded' } as const, false)
+const sid = atom({ plugin: 'teleprompter', key: 'sid' } as const, '')
+const attach = atom({ plugin: 'teleprompter', key: 'attach' } as const, false)
 
 type $ = EngineInterface
 
@@ -83,6 +85,67 @@ async function push($: $, max: number, text: string, tools: string[], kind: Entr
   })
 }
 
+// The conversation's own past, from the chat the session holds (not a file).
+async function backfill($: $, opt: ReturnType<typeof readOptions>): Promise<Entry[]> {
+  try {
+    const msgs = await $.session.messages({ last: 300 })
+    if ('deny' in msgs) return []
+    const past: Entry[] = []
+    for (const m of msgs) {
+      if (m.role !== 'assistant') continue
+      const body = clean(m.text ?? '')
+      if (!body) continue
+      const tools = (m.toolUses ?? []).map(t => t.tool)
+      if (!tools.length && !opt.includeFinal) continue
+      past.push({ id: past.length + 1, at: 0, text: body, tools, kind: 'past' })
+    }
+    return past.slice(-opt.maxEntries)
+  } catch {
+    return [] // nothing to read (headless, test)
+  }
+}
+
+// Entries belong to one conversation: when the session id changes (/clear, a
+// resume, a fresh start) the strip starts over from that conversation's past.
+async function resync($: $, opt: ReturnType<typeof readOptions>): Promise<void> {
+  const id = await $.session.id()
+  if ((await read($, sid)) === id) return
+  await update($, sid, () => id)
+  await update($, cursor, () => -1)
+  await update($, attach, () => false)
+  const past = await backfill($, opt)
+  await update($, entries, () => past)
+}
+
+async function attachTools($: $, tools: string[]): Promise<void> {
+  if (!tools.length || !(await read($, attach))) return
+  await update($, entries, list => {
+    const last = list.at(-1)
+    if (!last) return list
+    const add = tools.filter(t => !last.tools.includes(t))
+    return add.length ? [...list.slice(0, -1), { ...last, tools: [...last.tools, ...add] }] : list
+  })
+}
+
+// The chat's row and the step's result carry the same text, in either order:
+// whichever comes second finds it among the latest entries and adds nothing.
+async function seen($: $, body: string): Promise<Entry | undefined> {
+  const list = await read($, entries)
+  return list.slice(-6).find(x => x.text === body)
+}
+
+// A step ended without tool calls: its text is the turn's answer.
+async function settleFinal($: $, body: string, keep: boolean): Promise<void> {
+  await update($, entries, list => {
+    const i = list.findIndex((x, n) => n >= list.length - 6 && x.text === body)
+    const hit = list[i]
+    if (!hit) return list
+    return keep ? list.map((x, n) => (n === i ? { ...x, kind: 'final' as const } : x)) : list.filter((_, n) => n !== i)
+  })
+}
+
+type Block = { type: string; text?: unknown; name?: unknown }
+
 export const register: Register = (on, options) => {
   const opt = readOptions(options)
 
@@ -96,39 +159,81 @@ export const register: Register = (on, options) => {
     const underCtp = (await $.env.get('CTP_STRIP')) === '1'
     await update($, hidden, () => opt.startHidden || underCtp)
 
-    // Loaded mid-session (or after a reload with an empty timeline): seed from
-    // the transcript so the strip is not blank until the next step.
-    if ((await read($, entries)).length === 0) {
+    // Seed from this conversation's past, so the strip is not blank until the
+    // next step (also after a reload mid-session).
+    try {
+      await resync($, opt)
+    } catch {
+      // Never let the strip break the start.
+    }
+    return next(e)
+  })
+
+  // /clear and a resume end this conversation: empty the strip at once; the
+  // next row of the new one seeds it with that conversation's past.
+  on('session.end', async ($, e, next) => {
+    if (e.reason === 'clear' || e.reason === 'resume') {
       try {
-        const msgs = await $.session.messages({ last: 300 })
-        if (!('deny' in msgs)) {
-          const past: Entry[] = []
-          for (const m of msgs) {
-            if (m.role !== 'assistant') continue
-            const body = clean(m.text ?? '')
-            if (!body) continue
-            const tools = (m.toolUses ?? []).map(t => t.tool)
-            if (!tools.length && !opt.includeFinal) continue
-            past.push({ id: past.length + 1, at: 0, text: body, tools, kind: 'past' })
-          }
-          if (past.length) await update($, entries, () => past.slice(-opt.maxEntries))
-        }
+        await update($, entries, () => [])
+        await update($, sid, () => '')
+        await update($, cursor, () => -1)
+        await update($, attach, () => false)
       } catch {
-        // No transcript to read (headless, test): start empty.
+        // ending anyway
       }
     }
     return next(e)
   })
 
-  // ---------- capture: one entry per model step that said something ----------
+  // ---------- capture: live, from the rows the chat appends ----------
+  // Each block of the model's response is appended as it leaves the loop, so
+  // the narration shows the moment it is written, before its tools run.
+  on('session.append', async ($, e, next) => {
+    const r = await next(e)
+    try {
+      await resync($, opt)
+      if ('deny' in r && r.deny) return r
+      const m = e.message
+      const fromModel = e.origin && 'kind' in e.origin && e.origin.kind === 'model'
+      if (e.door !== 'response' || m.type !== 'assistant' || !fromModel) return r
+      if (e.agentId !== undefined && !opt.includeSubagents) return r
+      const blocks = (m.content ?? []) as unknown as Block[]
+      const text = blocks
+        .filter(b => b.type === 'text' && typeof b.text === 'string')
+        .map(b => b.text as string)
+        .join('\n')
+      const tools = blocks.filter(b => b.type === 'tool_use' && typeof b.name === 'string').map(b => b.name as string)
+      const body = clean(text)
+      if (body && !(await seen($, body))) {
+        await push($, opt.maxEntries, text, tools, 'note', e.agentId)
+        await update($, attach, () => true)
+      } else if (!body) {
+        await attachTools($, tools)
+      }
+    } catch {
+      // Never let the strip break the chat.
+    }
+    return r
+  })
+
+  // A step's end says whether its text was the turn's answer. If its row has
+  // not come through (yet), the step's own answer is the entry.
   on('turn.step', async function* ($, e, next) {
     const r = yield* next(e)
     try {
-      const isSub = e.agentId !== undefined
+      if (e.agentId !== undefined && !opt.includeSubagents) return r
       const isFinal = r.toolUses.length === 0
-      if (r.answer.trim() && (!isSub || opt.includeSubagents) && (!isFinal || opt.includeFinal)) {
-        await push($, opt.maxEntries, r.answer, r.toolUses.map(t => t.name), isFinal ? 'final' : 'note', e.agentId)
+      const body = clean(r.answer)
+      if (body) {
+        if (await seen($, body)) {
+          if (isFinal) await settleFinal($, body, opt.includeFinal)
+        } else if (!isFinal || opt.includeFinal) {
+          await push($, opt.maxEntries, r.answer, r.toolUses.map(t => t.name), isFinal ? 'final' : 'note', e.agentId)
+          await update($, attach, () => true)
+        }
       }
+      // Tool calls of the next step attach to that step's text only.
+      await update($, attach, () => false)
     } catch {
       // Never let the strip break a turn.
     }

@@ -81,7 +81,7 @@ ctp completion zsh|bash|fish  shell completion
 
 Global flags: `--config FILE`, `--no-color` (or `NO_COLOR`), `--json`.
 
-`ctp` reads Claude Code's own session transcripts (`~/.claude/projects/<dir>/<session>.jsonl`, or under `$CLAUDE_CONFIG_DIR`), so it needs no plugin and works with any Claude Code session, resumed ones included. Subagent narration and final answers are switchable.
+The [teleprompter mod](plugins/teleprompter) needs no tmux and no alias: it runs inside a plain `claude`, takes the narration straight from the conversation as it is written, and keeps each session's own, pinned above the prompt. `ctp` reads Claude Code's own session transcripts (`~/.claude/projects/<dir>/<session>.jsonl`, or under `$CLAUDE_CONFIG_DIR`), so it needs no plugin and works with any Claude Code session, resumed ones included. Subagent narration and final answers are switchable.
 
 ### Config
 
