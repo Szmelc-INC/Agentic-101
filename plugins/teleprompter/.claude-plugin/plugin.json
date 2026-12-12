@@ -1,6 +1,6 @@
 {
   "name": "teleprompter",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pinned teleprompter strip for Claude's step-by-step narration: read it at your pace, step through the timeline with keys.",
   "license": "MIT",
   "keywords": [

@@ -20,6 +20,10 @@ declare module 'claude-code' {
       cursor: number
       hidden: boolean
       expanded: boolean
+      /** The session the entries belong to; another id (after /clear or a resume) starts over. */
+      sid: string
+      /** True while the current model step has an entry that its tool calls attach to. */
+      attach: boolean
     }
   }
 }

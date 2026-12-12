@@ -18,12 +18,14 @@ const BAND = {
 
 
 // The engine's side: everything the mod calls on `$` that no plugin answers.
-function engine(on: any, past: unknown[] = [], env: Record<string, string> = {}) {
+function engine(on: any, past: unknown[] = [], env: Record<string, string> = {}, sess = { id: 'session-1', past }) {
   let now = 1_765_280_000_000
   const store = new Map<string, unknown>()
   on('command.register', () => ({ value: { command: 'tele' } }))
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
-  on('session.messages', () => ({ value: past }))
+  on('session.end', (_: unknown, e: { sessionId: string }) => ({ sessionId: e.sessionId }))
+  on('session.id', () => ({ value: sess.id }))
+  on('session.messages', () => ({ value: sess.past }))
   on('clock.now', () => ({ value: (now += 1000) }))
   on('store.get', (_: unknown, e: { key: string }) => ({ value: store.get(e.key) }))
   on('store.set', (_: unknown, e: { key: string; value: unknown }) => {
@@ -186,5 +188,70 @@ test('under `ctp split` (CTP_STRIP=1) the band starts hidden', async ($, on) => 
   expect(await ui.find({ type: 'Text', text: /hello there/ })).toBeUndefined()
   await $.command.run({ command: 'tele', args: 'on' } as any)
   expect(await ui.find({ type: 'Text', text: /hello there/ })).toBeDefined()
+  await ui.unmount()
+})
+
+let row = 0
+function append($: any, content: unknown[], door = 'response', type = 'assistant') {
+  const origin = door === 'response' ? { kind: 'model', model: 'test' } : { kind: 'user' }
+  return $.session.append({ message: { type, role: type === 'assistant' ? 'assistant' : 'user', content }, door, origin, uuid: `r${++row}` })
+}
+
+test('narration shows the moment the chat appends it, tools attach, the answer is marked', async ($, on) => {
+  const script = engine(on)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  // The text block lands before the step is over and before its tools run.
+  await append($, [{ type: 'text', text: 'Reading the config first.' }])
+  expect(await ui.find({ type: 'Text', text: /Reading the config/ })).toBeDefined()
+  expect((await ui.find({ type: 'Text', text: /1\/1/ }))?.text).toBe(' 1/1')
+  await append($, [{ type: 'tool_use', id: 't1', name: 'Read', input: {} }])
+  await append($, [{ type: 'tool_use', id: 't2', name: 'Grep', input: {} }])
+  expect((await ui.find({ type: 'Text', text: /→/ }))?.text).toBe(' → Read · Grep')
+
+  // A subagent's rows stay out by default; a user's prompt is no narration.
+  await $.session.append({ message: { type: 'assistant', role: 'assistant', content: [{ type: 'text', text: 'sub says hi' }] }, door: 'response', origin: { kind: 'model', model: 'test' }, uuid: 'sub1', agentId: 'a1' })
+  await append($, [{ type: 'text', text: 'please continue' }], 'prompt', 'user')
+  expect((await ui.find({ type: 'Text', text: /1\/1/ }))?.text).toBe(' 1/1')
+
+  // A step whose text came through the chat is not recorded twice; with no
+  // tool calls its entry becomes the answer.
+  await append($, [{ type: 'text', text: 'All done.' }])
+  script.push({ answer: 'All done.', tools: [] })
+  await runStep($, 1)
+  expect((await ui.find({ type: 'Text', text: /2\/2/ }))?.text).toBe(' 2/2')
+  expect(await ui.find({ type: 'Text', text: /answer/ })).toBeDefined()
+
+  // The other order: the step ends first, its row follows. Still one entry.
+  script.push({ answer: 'Checked twice.', tools: ['Bash'] })
+  await runStep($, 2)
+  await append($, [{ type: 'text', text: 'Checked twice.' }])
+  await append($, [{ type: 'tool_use', id: 't3', name: 'Bash', input: {} }])
+  expect((await ui.find({ type: 'Text', text: /3\/3/ }))?.text).toBe(' 3/3')
+  expect((await ui.find({ type: 'Text', text: /→/ }))?.text).toBe(' → Bash')
+  await ui.unmount()
+})
+
+test('only the current conversation: /clear empties, another session seeds its own past', async ($, on) => {
+  const sess = { id: 'session-A', past: [] as unknown[] }
+  engine(on, [], {}, sess)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await append($, [{ type: 'text', text: 'Work of session A.' }])
+  expect(await ui.find({ type: 'Text', text: /session A/ })).toBeDefined()
+
+  // /clear: no session.start follows, the strip empties at once.
+  await $.session.end({ reason: 'clear', sessionId: 'session-A', resume: {} } as any)
+  expect(await ui.find({ type: 'Text', text: /session A/ })).toBeUndefined()
+
+  // A resume into B: B's own past appears with its first row, A's never.
+  sess.id = 'session-B'
+  sess.past = [{ role: 'assistant', text: 'Earlier work of session B.', toolUses: [{ tool_use_id: 'x', tool: 'Edit', input: {} }] }]
+  await append($, [{ type: 'text', text: 'hello' }], 'prompt', 'user')
+  expect(await ui.find({ type: 'Text', text: /Earlier work of session B/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /session A/ })).toBeUndefined()
+  await append($, [{ type: 'text', text: 'New work in B.' }])
+  expect((await ui.find({ type: 'Text', text: /2\/2/ }))?.text).toBe(' 2/2')
   await ui.unmount()
 })

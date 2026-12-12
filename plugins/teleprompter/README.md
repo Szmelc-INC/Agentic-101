@@ -1,6 +1,6 @@
 # teleprompter
 
-![license](https://img.shields.io/badge/license-MIT-105c5c) ![claude code](https://img.shields.io/badge/Claude%20Code-mod-1f8a8a) ![version](https://img.shields.io/badge/version-0.1.0-c0c0c0)
+![license](https://img.shields.io/badge/license-MIT-105c5c) ![claude code](https://img.shields.io/badge/Claude%20Code-mod-1f8a8a) ![version](https://img.shields.io/badge/version-0.2.0-c0c0c0)
 
 A Claude Code mod that pins Claude's short step-by-step narration ("Now I read the config…", "Running the tests…") in a fixed strip above the prompt, so you can read it at your own pace instead of chasing it up the scrolling transcript. Step back and forth through a timeline, hold on one line while new ones queue up, and open the full history in a side pane.
 
@@ -14,11 +14,12 @@ A Claude Code mod that pins Claude's short step-by-step narration ("Now I read t
 
 ## What it does
 
-- **Captures narration.** Every model step that writes text becomes one entry, tagged with its time and the tools the step called next. Final answers are kept too (configurable). Subagents are skipped unless you turn them on.
+- **Live, from the chat itself.** Each text block of Claude's response is taken from the conversation the moment it is appended (`session.append`), before its tools run; no transcript file is read or polled. The tools the step then calls are added to the entry as they come. Final answers are kept too (configurable). Subagents are skipped unless you turn them on.
+- **This conversation only.** Entries belong to the session they came from. Several Claude Code windows each show their own; `/clear` empties the strip at once, and after a resume it shows that conversation's own past.
 - **LIVE or HOLD.** In LIVE the strip follows the newest entry. Step back and it switches to HOLD: new narration no longer moves the view, and a `+N newer` counter shows how far behind you are.
 - **Fixed height.** The strip always takes the same number of rows (3 by default), so the prompt never jumps. Long entries are cut with `…`. Press `e` to expand, or read them in full in the timeline pane.
 - **Timeline pane.** `/tele list` (or `t`) opens every entry. In fullscreen it docks beside the transcript, and inline otherwise. Press an entry to jump to it.
-- **Backfill.** When loaded mid-session, it seeds the timeline from the transcript you already have.
+- **Backfill.** When loaded mid-session, or on switching to another conversation, it seeds the timeline from that conversation's messages as the session holds them.
 - **Steps aside for `ctp`.** In a Claude started by [`ctp split`](../../README.md#ctp--teleprompter-on-top) (env `CTP_STRIP=1`) the band starts hidden, since the strip is already on top. `/tele` still shows it.
 
 ## Keys
