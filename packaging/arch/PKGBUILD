@@ -1,7 +1,7 @@
 # Maintainer: Szmelc-INC <https://github.com/Szmelc-INC>
-pkgname=szajs-4-claude-git
+pkgname=szajs-4-claude
 _repo=Szajs-4-Claude
-pkgver=r1.0000000
+pkgver=0.1.0
 pkgrel=1
 pkgdesc="Claude Code add-ons: ctp teleprompter strip, statusbar-10k status line, teleprompter mod"
 arch=('x86_64' 'aarch64')
@@ -11,13 +11,16 @@ depends=('glibc' 'python')
 makedepends=('go' 'git')
 optdepends=('tmux: ctp split (strip on top of Claude)')
 provides=('ctp' 'statusbar-10k')
-conflicts=('ctp')
+conflicts=('szajs-4-claude-git' 'ctp')
+replaces=('szajs-4-claude-git')
 source=("$_repo::git+$url.git")
 sha256sums=('SKIP')
 
 pkgver() {
   cd "$_repo"
-  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+  # The version is the last v* tag, plus .r<commits>.<hash> when there are commits after it.
+  git describe --long --tags --abbrev=7 --match 'v[0-9]*' |
+    sed -E 's/^v//; s/-([0-9]+)-g([0-9a-f]+)$/.r\1.\2/; s/\.r0\.[0-9a-f]+$//; s/-//g'
 }
 
 build() {
