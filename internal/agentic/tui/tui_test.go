@@ -139,8 +139,8 @@ func TestTabSwitching(t *testing.T) {
 	if m.active != 2 {
 		t.Fatalf("digit: active=%d", m.active)
 	}
-	want(t, view(m), "milestone M3")
-	m = send(t, m, typ("9")...) // no tab 9: ignored
+	want(t, view(m), "no harness detected") // the real Profiles screen (empty temp HOME)
+	m = send(t, m, typ("9")...)             // no tab 9: ignored
 	if m.active != 2 {
 		t.Fatalf("digit 9: active=%d", m.active)
 	}
