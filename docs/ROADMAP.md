@@ -20,6 +20,7 @@ agentic
   army     status|watch|limits|queue|health       central dashboard over all providers and agents
   harness  list|detect|install <name>
   provider list|probe|limits <name>
+  zcode    run|usage|sessions          headless ZCode app-server driver (docs/agentic-zcode.md)
   tui                                  full-screen UI (default when stdin is a TTY and no args)
   completion bash|zsh|fish
 ```
@@ -127,7 +128,7 @@ New work plugs in here without touching callers.
 | Styles, gauges, tables, colored help | [internal/budget/ui](../internal/budget/ui) | reuse; palette from `config.Default().Colors` |
 
 Register orders: status 10, config 20, snapshot 30, session 40, backup 50, profile 60, army 70, harness 80,
-provider 90, tui 100.
+provider 90, zcode 95, tui 100.
 
 ## NEXT
 

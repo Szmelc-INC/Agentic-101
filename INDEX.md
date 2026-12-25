@@ -22,7 +22,7 @@ Map of Agentic-101, a practical handbook and toolbox for AI agents. Start at [RE
 | Path | What |
 |---|---|
 | [cmd/](cmd) | One directory per binary: `agentic`, `centrala`, `ctp`, `claude-budget` |
-| [internal/](internal) | Shared Go packages: `cli`, `config`, `tmux`, `transcript`, `tui` |
+| [internal/](internal) | Shared Go packages: `cli`, `config`, `tmux`, `transcript`, `tui`; `zcode` = ZCode app-server client ([docs/agentic-zcode.md](docs/agentic-zcode.md)) |
 | [completions/](completions) | Shell completions (bash, zsh, fish) |
 | [packaging/](packaging) | Distribution packaging (Arch PKGBUILD) |
 | `flake.nix`, `Makefile`, `go.mod` | Nix build, local build/test gate, single root Go module |
