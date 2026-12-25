@@ -153,7 +153,7 @@ func readTar(src io.Reader, fn entryFunc) (Manifest, error) {
 	if err != nil {
 		return m, err
 	}
-	seen := map[string]bool{}
+	seen, links, dirs := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -183,7 +183,21 @@ func readTar(src io.Reader, fn entryFunc) (Manifest, error) {
 		if seen[h.Name] {
 			return m, fmt.Errorf("rejected %q: duplicate entry", h.Name)
 		}
+		for d := path.Dir(h.Name); d != "." && d != "/"; d = path.Dir(d) {
+			if links[d] {
+				return m, fmt.Errorf("rejected %q: parent %q is a symlink in the archive", h.Name, d)
+			}
+		}
+		if h.Typeflag == tar.TypeSymlink && dirs[h.Name] {
+			return m, fmt.Errorf("rejected %q: symlink over a directory of the archive", h.Name)
+		}
 		seen[h.Name] = true
+		if h.Typeflag == tar.TypeSymlink {
+			links[h.Name] = true
+		}
+		for d := path.Dir(h.Name); d != "." && d != "/"; d = path.Dir(d) {
+			dirs[d] = true
+		}
 		if err := fn(m, pi, rel, h, tr); err != nil {
 			return m, err
 		}

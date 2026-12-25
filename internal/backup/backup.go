@@ -116,8 +116,17 @@ func ParseScopes(specs []string) ([]Scope, error) {
 	return out, nil
 }
 
-// DefaultScopes is what `backup run` covers without --scope.
-func DefaultScopes() []string { return []string{KindHarness + ":" + harness.Default, KindData} }
+// DefaultScopes is what `backup run` covers without --scope: the default
+// harness plus the session boards of root (when root has a .sessions/ dir).
+func DefaultScopes(root string) []string {
+	out := []string{KindHarness + ":" + harness.Default}
+	if root != "" && filepath.IsAbs(root) {
+		if fi, err := os.Stat(filepath.Join(root, session.Dir)); err == nil && fi.IsDir() {
+			out = append(out, KindSessions+":"+filepath.Clean(root))
+		}
+	}
+	return out
+}
 
 // Part is one scope inside an archive.
 type Part struct {
