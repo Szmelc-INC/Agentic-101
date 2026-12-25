@@ -15,6 +15,7 @@ import (
 	"github.com/Szmelc-INC/Agentic-101/internal/budget/calc"
 	"github.com/Szmelc-INC/Agentic-101/internal/budget/config"
 	"github.com/Szmelc-INC/Agentic-101/internal/budget/snap"
+	"github.com/Szmelc-INC/Agentic-101/internal/budget/source"
 	"github.com/Szmelc-INC/Agentic-101/internal/budget/tui"
 	"github.com/Szmelc-INC/Agentic-101/internal/budget/ui"
 )
@@ -249,8 +250,17 @@ func tuiCmd(e *env) *cobra.Command {
 		Short: "Live dashboard (F1 help, : commands, q quit)",
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
+			// A failed probe is not cached; wait one cache lifetime before
+			// retrying so the 10 s refresh cannot fire a request each time.
+			var failedAt time.Time
 			return tui.Run(e.cfg, e.st, func(now time.Time) (*calc.Reading, string) {
+				if !failedAt.IsZero() && now.Sub(failedAt) < max(e.probeTTL(), time.Minute) {
+					return nil, "snapshots (probe failed, retry later)"
+				}
 				r, label, err := e.live(now)
+				if err != nil || r == nil && e.src != source.Snapshots {
+					failedAt = now
+				}
 				if err != nil {
 					return nil, "snapshots (" + err.Error() + ")"
 				}

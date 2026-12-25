@@ -127,7 +127,9 @@ Every alert fires once per 7d window (state in
 past several thresholds sends only the highest one. A failed send is retried
 next run. The first run ever adopts the current window without a reset alert.
 `claude-budget watch --dry-run` shows what would fire and changes nothing.
-With `--source auto` each run makes at most one probe request.
+With `--source auto` each run makes at most one probe request. At the default 15 min
+interval that is about 96 haiku requests a day, counted against the same
+limits; set `"source": "snapshots"` in the config if you do not want that.
 
 ## Files
 
@@ -141,7 +143,9 @@ With `--source auto` each run makes at most one probe request.
 Upgrading from szmelc-budget: while a new file does not exist, the old one is
 read instead (`~/.config/szmelc-budget/config.json`,
 `~/.local/state/szmelc-budget/{snapshots.jsonl,watch-state.json}`). Writes go
-to the new paths.
+to the new paths. Once the new hook writes the new `snapshots.jsonl`, the old file
+is no longer read: move it across (`mv`, or append it) when you switch, or the
+history and the 24h burn rate start from zero.
 
 ## Config
 
@@ -169,7 +173,7 @@ once per `probe_cache_s`.
 
 ```sh
 make test build              # vet + gofmt + tests, bin/ctp and bin/claude-budget
-make install PREFIX=~/.local UNITDIR=~/.config/systemd/user
+make install PREFIX=$HOME/.local UNITDIR=$HOME/.config/systemd/user
                              # binaries, completions, hook module, user units
 systemctl --user enable --now claude-budget-watch.timer
 ```
