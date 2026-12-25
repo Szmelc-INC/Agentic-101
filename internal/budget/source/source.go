@@ -14,7 +14,8 @@
 //     moves while a Claude Code UI is open and lags behind (it has been seen
 //     at 8%/0% while the live numbers were 19%/48%).
 //
-// "auto" tries oauth, then the probe, then snapshots.
+// "auto" tries oauth, then the probe, then snapshots. "free" tries oauth,
+// then snapshots: it never spends tokens (for timers and status lines).
 package source
 
 import (
@@ -28,13 +29,14 @@ import (
 // Names of the selectable sources.
 const (
 	Auto      = "auto"
+	Free      = "free"
 	OAuth     = "oauth"
 	Probe     = "probe"
 	Snapshots = "snapshots"
 )
 
 // Names lists valid --source values (for flags and completion).
-var Names = []string{Auto, OAuth, Probe, Snapshots}
+var Names = []string{Auto, Free, OAuth, Probe, Snapshots}
 
 // Source yields the current reading of both windows.
 type Source interface {

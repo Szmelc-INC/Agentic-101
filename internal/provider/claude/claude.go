@@ -43,6 +43,8 @@ func Chain(c config.Config) source.Source {
 	probe := &source.ProbeSource{Cmd: c.ClaudeCmd, Dir: filepath.Dir(config.CacheDir()), Cache: c.ProbeCache,
 		TTL: c.ProbeTTL()}
 	switch c.Source {
+	case source.Free:
+		return &source.Fallback{Primary: oauth, Secondary: snaps}
 	case source.OAuth:
 		return oauth
 	case source.Probe:

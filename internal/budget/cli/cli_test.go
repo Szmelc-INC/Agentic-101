@@ -103,3 +103,14 @@ func TestAutoPrefersOAuth(t *testing.T) {
 		t.Fatalf("plan source: %+v %v calls=%d", r, err, *calls)
 	}
 }
+
+func TestFreeNeverProbes(t *testing.T) {
+	e, calls := testEnv(t, "free", fixture(t), nil)
+	st, _, err := e.status(time.Now())
+	if err != nil || *calls != 0 || st.Source != "snapshots (live sources failed)" {
+		t.Fatalf("free: source=%q calls=%d err=%v", st.Source, *calls, err)
+	}
+	if _, err := e.source().Read(context.Background(), time.Now(), false); *calls != 0 {
+		t.Fatalf("free source probed (err %v)", err)
+	}
+}
