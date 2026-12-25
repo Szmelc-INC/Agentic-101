@@ -43,7 +43,7 @@ func badKey(method string, p map[string]json.RawMessage) string {
 
 // fake is an in-process app-server speaking the NDJSON protocol.
 type fake struct {
-	t       *testing.T
+	t       testing.TB
 	in      *bufio.Reader // client -> server
 	out     io.Writer     // server -> client
 	mu      sync.Mutex
