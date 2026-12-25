@@ -1,5 +1,5 @@
 {
-  description = "Szajs-4-Claude: ctp (Claude teleprompter), statusbar-10k and a Claude Code mod";
+  description = "Agentic-101: ctp (Claude teleprompter), statusbar-10k and a Claude Code mod";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -17,17 +17,17 @@
           src = ./.;
           vendorHash = "sha256-TvLQLKnRx0XiXXXxahkcRc08dufGKqZ7kZ3XxiuSttU=";
           subPackages = [ "cmd/ctp" ];
-          ldflags = [ "-s" "-w" "-X github.com/Szmelc-INC/Szajs-4-Claude/internal/cli.Version=${version}" ];
+          ldflags = [ "-s" "-w" "-X github.com/Szmelc-INC/Agentic-101/internal/cli.Version=${version}" ];
           nativeBuildInputs = [ pkgs.installShellFiles pkgs.makeWrapper ];
           postInstall = ''
             installShellCompletion --cmd ctp \
               --bash <($out/bin/ctp completion bash) \
               --zsh <($out/bin/ctp completion zsh) \
               --fish <($out/bin/ctp completion fish)
-            install -Dm755 statusbar/statusbar.py $out/libexec/statusbar-10k
+            install -Dm755 harnesses/claude-code/statusbar/statusbar.py $out/libexec/statusbar-10k
             makeWrapper ${pkgs.python3}/bin/python3 $out/bin/statusbar-10k --add-flags $out/libexec/statusbar-10k
-            mkdir -p $out/share/szajs-4-claude
-            cp -r plugins $out/share/szajs-4-claude/
+            mkdir -p $out/share/agentic-101
+            cp -r harnesses/claude-code/plugins $out/share/agentic-101/
             install -Dm644 LICENSE $out/share/licenses/ctp/LICENSE
             install -Dm644 README.md $out/share/doc/ctp/README.md
           '';
@@ -36,7 +36,7 @@
           '';
           meta = {
             description = "Claude teleprompter: Claude Code's narration in a pinned strip above the session";
-            homepage = "https://github.com/Szmelc-INC/Szajs-4-Claude";
+            homepage = "https://github.com/Szmelc-INC/Agentic-101";
             license = pkgs.lib.licenses.mit;
             mainProgram = "ctp";
           };

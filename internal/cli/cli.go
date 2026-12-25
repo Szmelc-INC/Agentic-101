@@ -18,10 +18,10 @@ import (
 	"github.com/muesli/termenv"
 	"github.com/spf13/cobra"
 
-	"github.com/Szmelc-INC/Szajs-4-Claude/internal/config"
-	"github.com/Szmelc-INC/Szajs-4-Claude/internal/tmux"
-	"github.com/Szmelc-INC/Szajs-4-Claude/internal/transcript"
-	"github.com/Szmelc-INC/Szajs-4-Claude/internal/tui"
+	"github.com/Szmelc-INC/Agentic-101/internal/config"
+	"github.com/Szmelc-INC/Agentic-101/internal/tmux"
+	"github.com/Szmelc-INC/Agentic-101/internal/transcript"
+	"github.com/Szmelc-INC/Agentic-101/internal/tui"
 )
 
 // Version is set at build time with -ldflags "-X .../internal/cli.Version=v1.2.3".

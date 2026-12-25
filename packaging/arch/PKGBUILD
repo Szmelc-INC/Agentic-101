@@ -1,18 +1,18 @@
 # Maintainer: Szmelc-INC <https://github.com/Szmelc-INC>
-pkgname=szajs-4-claude
-_repo=Szajs-4-Claude
+pkgname=agentic-101
+_repo=Agentic-101
 pkgver=0.1.0
 pkgrel=1
 pkgdesc="Claude Code add-ons: ctp teleprompter strip, statusbar-10k status line, teleprompter mod"
 arch=('x86_64' 'aarch64')
-url="https://github.com/Szmelc-INC/Szajs-4-Claude"
+url="https://github.com/Szmelc-INC/Agentic-101"
 license=('MIT')
 depends=('glibc' 'python')
 makedepends=('go' 'git')
 optdepends=('tmux: ctp split (strip on top of Claude)')
 provides=('ctp' 'statusbar-10k')
-conflicts=('szajs-4-claude-git' 'ctp')
-replaces=('szajs-4-claude-git')
+conflicts=('agentic-101-git' 'szajs-4-claude' 'ctp')
+replaces=('agentic-101-git' 'szajs-4-claude')
 source=("$_repo::git+$url.git")
 sha256sums=('SKIP')
 
@@ -30,7 +30,7 @@ build() {
   export GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw"
   # No `go mod download` step: it also fetches modules only the dependencies'
   # own tests need. `go build` fetches exactly what ctp needs.
-  go build -ldflags "-linkmode=external -X github.com/Szmelc-INC/Szajs-4-Claude/internal/cli.Version=$pkgver" -o ctp ./cmd/ctp
+  go build -ldflags "-linkmode=external -X github.com/Szmelc-INC/Agentic-101/internal/cli.Version=$pkgver" -o ctp ./cmd/ctp
   ./ctp completion zsh > _ctp
   ./ctp completion bash > ctp.bash
   ./ctp completion fish > ctp.fish
@@ -41,20 +41,20 @@ check() {
   export GOPATH="$srcdir/gopath"
   export GOFLAGS="-mod=readonly -modcacherw"
   go test ./...
-  python -I statusbar/statusbar.py --self-test
+  python -I harnesses/claude-code/statusbar/statusbar.py --self-test
 }
 
 package() {
   cd "$_repo"
   install -Dm755 ctp "$pkgdir/usr/bin/ctp"
-  install -Dm755 statusbar/statusbar.py "$pkgdir/usr/bin/statusbar-10k"
+  install -Dm755 harnesses/claude-code/statusbar/statusbar.py "$pkgdir/usr/bin/statusbar-10k"
   install -Dm644 _ctp "$pkgdir/usr/share/zsh/site-functions/_ctp"
   install -Dm644 ctp.bash "$pkgdir/usr/share/bash-completion/completions/ctp"
   install -Dm644 ctp.fish "$pkgdir/usr/share/fish/vendor_completions.d/ctp.fish"
-  install -d "$pkgdir/usr/share/szajs-4-claude"
-  cp -r --no-preserve=ownership plugins "$pkgdir/usr/share/szajs-4-claude/"
+  install -d "$pkgdir/usr/share/agentic-101"
+  cp -r --no-preserve=ownership harnesses/claude-code/plugins "$pkgdir/usr/share/agentic-101/"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
-  install -Dm644 statusbar/README.md "$pkgdir/usr/share/doc/$pkgname/statusbar.md"
-  install -Dm644 plugins/teleprompter/README.md "$pkgdir/usr/share/doc/$pkgname/teleprompter-mod.md"
+  install -Dm644 harnesses/claude-code/statusbar/README.md "$pkgdir/usr/share/doc/$pkgname/statusbar.md"
+  install -Dm644 harnesses/claude-code/plugins/teleprompter/README.md "$pkgdir/usr/share/doc/$pkgname/teleprompter-mod.md"
 }

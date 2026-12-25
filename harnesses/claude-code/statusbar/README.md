@@ -19,7 +19,7 @@ In `~/.claude/settings.json`:
 ```json
 "statusLine": {
   "type": "command",
-  "command": "python3 /path/to/Szajs-4-Claude/statusbar/statusbar.py",
+  "command": "python3 /path/to/Agentic-101/harnesses/claude-code/statusbar/statusbar.py",
   "refreshInterval": 1
 }
 ```
@@ -35,7 +35,7 @@ Claude Code sends `rate_limits.five_hour` / `seven_day` (and `seven_day_opus` / 
 ```toml
 [ui.status_line]
 type = "command"
-command = "python3 /path/to/Szajs-4-Claude/statusbar/statusbar.py"
+command = "python3 /path/to/Agentic-101/harnesses/claude-code/statusbar/statusbar.py"
 refresh_interval = 1
 ```
 
@@ -48,7 +48,7 @@ Grok's payload carries no allowance, so for Grok only the script fetches it itse
 ```json
 "statusLine": {
   "type": "command",
-  "command": "python3 /path/to/Szajs-4-Claude/statusbar/statusbar.py",
+  "command": "python3 /path/to/Agentic-101/harnesses/claude-code/statusbar/statusbar.py",
   "enabled": true,
   "padding": 1
 }

@@ -1,4 +1,4 @@
-module github.com/Szmelc-INC/Szajs-4-Claude
+module github.com/Szmelc-INC/Agentic-101
 
 go 1.24.2
 

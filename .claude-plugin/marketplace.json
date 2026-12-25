@@ -1,13 +1,13 @@
 {
-  "name": "szajs-4-claude",
-  "description": "Szajs-4-Claude: odds and ends for Claude Code from Szmelc-INC.",
+  "name": "agentic-101",
+  "description": "Agentic-101: odds and ends for Claude Code from Szmelc-INC.",
   "owner": {
     "name": "Szmelc-INC"
   },
   "plugins": [
     {
       "name": "teleprompter",
-      "source": "./plugins/teleprompter",
+      "source": "./harnesses/claude-code/plugins/teleprompter",
       "description": "Pinned teleprompter strip for Claude's step-by-step narration, with a timeline and keys."
     }
   ]

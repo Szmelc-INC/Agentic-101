@@ -10,7 +10,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/Szmelc-INC/Szajs-4-Claude/internal/config"
+	"github.com/Szmelc-INC/Agentic-101/internal/config"
 )
 
 func line(id, text, tool string) string {
