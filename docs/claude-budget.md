@@ -14,7 +14,7 @@ claude-budget tui           # live dashboard
 ```
 
 Every command takes `--json` where it prints data, `--no-color` (or
-`NO_COLOR`), `--config FILE` and `--source auto|oauth|probe|snapshots`.
+`NO_COLOR`), `--config FILE` and `--source auto|free|oauth|probe|snapshots`.
 `claude-budget completion zsh|bash|fish` prints completions (installed by the
 packages).
 
@@ -26,6 +26,7 @@ packages).
 | `probe` | one tiny live request: `claude -p ok --model haiku --output-format stream-json --verbose --tools "" --setting-sources "" --no-session-persistence`, run in `~/.cache`; the `rate_limit_event` line carries both windows | one haiku call, cached `probe_cache_s` (300 s) in `~/.cache/claude-budget/probe.json` | live |
 | `snapshots` | samples the statusline hook ([`harnesses/claude-code/budget-hook`](../harnesses/claude-code/budget-hook)) records | free | lags; only moves while a Claude Code UI is open, undercounts other sessions and claude.ai |
 | `auto` (default) | oauth, then probe, then snapshots | | |
+| `free` | oauth, then snapshots; never spends tokens (the systemd timer uses it) | free | |
 
 `--fresh` skips the oauth and probe caches. The cache is written atomically (temp file +
 rename) and has the same shape as the older `budget-plan` prototype's cache.

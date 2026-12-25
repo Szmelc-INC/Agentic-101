@@ -52,7 +52,7 @@ type Plan struct {
 
 // Config is the whole user config.
 type Config struct {
-	Source      string    `json:"source"`            // auto | oauth | probe | snapshots
+	Source      string    `json:"source"`            // auto | free | oauth | probe | snapshots
 	OAuthCreds  string    `json:"oauth_credentials"` // Claude Code credentials file ("" = default)
 	OAuthCacheS int       `json:"oauth_cache_s"`     // usage-endpoint cache lifetime, seconds
 	Snapshots   string    `json:"snapshots"`         // snapshots.jsonl written by the hook

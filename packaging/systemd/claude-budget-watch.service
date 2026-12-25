@@ -4,7 +4,8 @@ Documentation=https://github.com/Szmelc-INC/Agentic-101/blob/main/docs/claude-bu
 
 [Service]
 Type=oneshot
-# claude (probe) and notify_cmd are looked up on PATH; user installs live in ~/.local/bin.
+# notify_cmd is looked up on PATH; user installs live in ~/.local/bin.
+# --source free: usage endpoint, else snapshots; never spends tokens every 15 min.
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/.local/bin/claude-budget watch --no-color
+ExecStart=%h/.local/bin/claude-budget watch --no-color --source free
 Nice=10
