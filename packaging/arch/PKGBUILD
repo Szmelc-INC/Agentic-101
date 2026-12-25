@@ -3,14 +3,14 @@ pkgname=agentic-101
 _repo=Agentic-101
 pkgver=0.2.0
 pkgrel=1
-pkgdesc="Claude Code add-ons: ctp teleprompter strip, claude-budget usage planner, statusbar-10k status line, teleprompter mod"
+pkgdesc="Agent tooling: agentic CLI/TUI, ctp teleprompter strip, claude-budget usage planner, statusbar-10k status line, teleprompter mod"
 arch=('x86_64' 'aarch64')
 url="https://github.com/Szmelc-INC/Agentic-101"
 license=('MIT')
 depends=('glibc' 'python')
 makedepends=('go' 'git')
 optdepends=('tmux: ctp split (strip on top of Claude)')
-provides=('ctp' 'statusbar-10k' 'claude-budget')
+provides=('agentic' 'ctp' 'statusbar-10k' 'claude-budget')
 conflicts=('agentic-101-git' 'szajs-4-claude' 'ctp')
 replaces=('agentic-101-git' 'szajs-4-claude')
 source=("$_repo::git+$url.git")
@@ -38,6 +38,10 @@ build() {
   ./claude-budget completion zsh > _claude-budget
   ./claude-budget completion bash > claude-budget.bash
   ./claude-budget completion fish > claude-budget.fish
+  go build -ldflags "-linkmode=external -X github.com/Szmelc-INC/Agentic-101/internal/agentic/cli.Version=$pkgver" -o agentic ./cmd/agentic
+  ./agentic completion zsh > _agentic
+  ./agentic completion bash > agentic.bash
+  ./agentic completion fish > agentic.fish
 }
 
 check() {
@@ -60,6 +64,10 @@ package() {
   install -Dm644 _claude-budget "$pkgdir/usr/share/zsh/site-functions/_claude-budget"
   install -Dm644 claude-budget.bash "$pkgdir/usr/share/bash-completion/completions/claude-budget"
   install -Dm644 claude-budget.fish "$pkgdir/usr/share/fish/vendor_completions.d/claude-budget.fish"
+  install -Dm755 agentic "$pkgdir/usr/bin/agentic"
+  install -Dm644 _agentic "$pkgdir/usr/share/zsh/site-functions/_agentic"
+  install -Dm644 agentic.bash "$pkgdir/usr/share/bash-completion/completions/agentic"
+  install -Dm644 agentic.fish "$pkgdir/usr/share/fish/vendor_completions.d/agentic.fish"
   install -Dm644 harnesses/claude-code/budget-hook/budget_hook.py "$pkgdir/usr/lib/claude-budget/budget_hook.py"
   install -Dm644 packaging/systemd/claude-budget-watch.timer -t "$pkgdir/usr/lib/systemd/user"
   sed 's|%h/.local/bin/claude-budget|/usr/bin/claude-budget|' packaging/systemd/claude-budget-watch.service \
