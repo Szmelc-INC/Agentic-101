@@ -1,7 +1,7 @@
 # Maintainer: Szmelc-INC <https://github.com/Szmelc-INC>
 pkgname=agentic-101
 _repo=Agentic-101
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Claude Code add-ons: ctp teleprompter strip, claude-budget usage planner, statusbar-10k status line, teleprompter mod"
 arch=('x86_64' 'aarch64')
