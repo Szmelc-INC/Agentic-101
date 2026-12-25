@@ -1,0 +1,76 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// testEnv isolates HOME/XDG so no real cache, config or snapshots are used,
+// and injects a fake probe runner (no network, no claude binary).
+func testEnv(t *testing.T, src string, out []byte, runErr error) (*env, *int) {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	for _, k := range []string{"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "BP_CACHE_S"} {
+		t.Setenv(k, filepath.Join(dir, strings.ToLower(k)))
+	}
+	t.Setenv("BP_CACHE_S", "")
+	calls := 0
+	e := &env{src: src, noColor: true, run: func(context.Context, string, string, ...string) ([]byte, error) {
+		calls++
+		return out, runErr
+	}}
+	if err := e.load(); err != nil {
+		t.Fatal(err)
+	}
+	return e, &calls
+}
+
+func fixture(t *testing.T) []byte {
+	b, err := os.ReadFile("../source/testdata/probe-stream.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func TestStatusProbeOverlay(t *testing.T) {
+	e, calls := testEnv(t, "auto", fixture(t), nil)
+	now := time.Unix(1798208000, 0)
+	st, _, err := e.status(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Source != "probe" || st.D7 != 20 || st.H5 != 57 || st.D7Reset.Unix() != 1798340400 || *calls != 1 {
+		t.Fatalf("overlay: source=%q d7=%v h5=%v calls=%d", st.Source, st.D7, st.H5, *calls)
+	}
+	st, _, _ = e.status(now.Add(time.Minute))
+	if !strings.HasPrefix(st.Source, "probe (cached") || *calls != 1 {
+		t.Errorf("cache not used: %q calls=%d", st.Source, *calls)
+	}
+}
+
+func TestStatusAutoFallsBack(t *testing.T) {
+	e, _ := testEnv(t, "auto", nil, errors.New("offline"))
+	st, _, err := e.status(time.Now())
+	if err != nil || st.Source != "snapshots (probe failed)" {
+		t.Fatalf("fallback: %q %v", st.Source, err)
+	}
+	e, _ = testEnv(t, "probe", nil, errors.New("offline"))
+	if _, _, err := e.status(time.Now()); err == nil {
+		t.Error("--source probe must fail when the probe fails")
+	}
+}
+
+func TestSnapshotsSourceNeverProbes(t *testing.T) {
+	e, calls := testEnv(t, "snapshots", fixture(t), nil)
+	st, _, _ := e.status(time.Now())
+	if *calls != 0 || st.Source != "snapshots" {
+		t.Errorf("snapshots source probed: calls=%d source=%q", *calls, st.Source)
+	}
+}

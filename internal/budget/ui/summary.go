@@ -84,6 +84,9 @@ func (s Styles) Summary(st calc.Status, gaugeW int) string {
 	if st.Model != "" {
 		b.WriteString(s.Dim.Render(" · " + st.Model))
 	}
+	if st.Source != "" {
+		b.WriteString(s.Dim.Render(" · source " + st.Source))
+	}
 	return b.String()
 }
 

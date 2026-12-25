@@ -31,7 +31,7 @@ const (
 
 // commands is the palette registry: name -> description.
 var commands = []struct{ name, desc string }{
-	{"refresh", "reload snapshots now"},
+	{"refresh", "reload data now"},
 	{"dash", "dashboard view"},
 	{"history", "history table view"},
 	{"days", "days N: history range (1-30)"},
@@ -41,14 +41,14 @@ var commands = []struct{ name, desc string }{
 
 const helpMD = `# claude-budget
 
-Tracks the Claude Code **5h** and **7d** usage windows from statusline snapshots.
+Tracks the Claude Code **5h** and **7d** usage windows: live probe (cached) over statusline snapshots.
 
 ## Keys
 
 | key | action |
 |---|---|
 | ` + "`tab`" + ` | switch dashboard / history |
-| ` + "`r`" + ` | reload snapshots |
+| ` + "`r`" + ` | reload data |
 | ` + "`+` / `-`" + ` | history range +/- 1 day |
 | ` + "`:`" + ` | command palette |
 | ` + "`F1` / `?`" + ` | this help |
@@ -70,8 +70,10 @@ Tracks the Claude Code **5h** and **7d** usage windows from statusline snapshots
 type (
 	tickMsg time.Time
 	loadMsg struct {
-		snaps []snap.Snapshot
-		err   error
+		snaps   []snap.Snapshot
+		err     error
+		reading *calc.Reading
+		label   string
 	}
 )
 
@@ -92,11 +94,20 @@ type Model struct {
 	helpTxt string
 	helpW   int
 	loaded  time.Time
+	live    LiveFunc
+	reading *calc.Reading
+	label   string
 }
 
+// LiveFunc returns a live reading to overlay on the snapshot status (nil =
+// snapshots only) and a label naming the source.
+type LiveFunc func(now time.Time) (*calc.Reading, string)
+
 // Run starts the dashboard.
-func Run(cfg config.Config, s ui.Styles) error {
-	_, err := tea.NewProgram(New(cfg, s), tea.WithAltScreen()).Run()
+func Run(cfg config.Config, s ui.Styles, live LiveFunc) error {
+	m := New(cfg, s)
+	m.live = live
+	_, err := tea.NewProgram(m, tea.WithAltScreen()).Run()
 	return err
 }
 
@@ -110,11 +121,25 @@ func New(cfg config.Config, s ui.Styles) *Model {
 }
 
 func (m *Model) load() tea.Cmd {
-	path, since := m.cfg.Snapshots, time.Now().Add(-31*24*time.Hour).Unix()
+	path, since, live := m.cfg.Snapshots, time.Now().Add(-31*24*time.Hour).Unix(), m.live
 	return func() tea.Msg {
 		s, err := snap.Load(path, since)
-		return loadMsg{s, err}
+		msg := loadMsg{snaps: s, err: err, label: "snapshots"}
+		if live != nil {
+			msg.reading, msg.label = live(time.Now())
+		}
+		return msg
 	}
+}
+
+// compute builds the status at now: snapshots, plus the live overlay.
+func (m *Model) compute(now time.Time) calc.Status {
+	st := calc.Compute(m.snaps, now, m.cfg.Params())
+	if m.reading != nil {
+		st = calc.ApplyLive(st, *m.reading, now, m.cfg.Params())
+	}
+	st.Source = m.label
+	return st
 }
 
 func tick() tea.Cmd { return tea.Tick(time.Second, func(t time.Time) tea.Msg { return tickMsg(t) }) }
@@ -129,7 +154,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.w, m.h = msg.Width, msg.Height
 		return m, nil
 	case tickMsg:
-		m.status = calc.Compute(m.snaps, time.Time(msg), m.cfg.Params())
+		m.status = m.compute(time.Time(msg))
 		cmds := []tea.Cmd{tick()}
 		if time.Since(m.loaded) >= m.cfg.RefreshEvery() {
 			m.loaded = time.Now()
@@ -137,8 +162,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, tea.Batch(cmds...)
 	case loadMsg:
-		m.snaps, m.err = msg.snaps, msg.err
-		m.status = calc.Compute(m.snaps, time.Now(), m.cfg.Params())
+		m.snaps, m.err, m.reading, m.label = msg.snaps, msg.err, msg.reading, msg.label
+		m.status = m.compute(time.Now())
 		return m, nil
 	case tea.KeyMsg:
 		if m.palette {

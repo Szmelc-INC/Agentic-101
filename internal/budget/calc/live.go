@@ -1,6 +1,12 @@
 package calc
 
-import "time"
+import (
+	"math"
+	"time"
+)
+
+// pct turns a 0..1 fraction into a percentage rounded to 0.01.
+func pct(f float64) float64 { return math.Round(f*10000) / 100 }
 
 // Reading is one point-in-time view of both windows, as returned by a
 // source (a live probe request or the latest statusline snapshot).
@@ -31,11 +37,11 @@ func ApplyLive(st Status, r Reading, now time.Time, p Params) Status {
 	st.AgeMin = now.Sub(r.At).Minutes()
 	st.Stale = now.Sub(r.At) > p.StaleAfter
 
-	st.H5, st.H5Reset, st.H5ResetPassed = r.U5*100, r.R5, false
+	st.H5, st.H5Reset, st.H5ResetPassed = pct(r.U5), r.R5, false
 	if !r.R5.IsZero() && !now.Before(r.R5) {
 		st.H5ResetPassed, st.H5 = true, 0
 	}
-	st.D7, st.D7Reset, st.D7ResetPassed = r.U7*100, r.R7, false
+	st.D7, st.D7Reset, st.D7ResetPassed = pct(r.U7), r.R7, false
 	if !now.Before(st.D7Reset) {
 		st.D7ResetPassed = true
 		for !now.Before(st.D7Reset) {

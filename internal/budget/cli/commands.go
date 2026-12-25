@@ -121,7 +121,7 @@ func watchCmd(e *env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "watch",
 		Short: "One alert check (for the systemd timer): thresholds, run-out, reset",
-		Long: "Checks once and sends dc-notify alerts when the 7d window crosses a threshold\n" +
+		Long: "Checks once and sends alerts (Discord webhook or notify_cmd) when the 7d window crosses a threshold\n" +
 			"(default 50/75/90%), when the projection runs out before the reset, and when the\n" +
 			"window resets. Each alert fires once per window (state in watch-state.json).",
 		Example: "  claude-budget watch --dry-run",
@@ -132,7 +132,7 @@ func watchCmd(e *env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			prev, err := alert.Load(e.cfg.StateFile)
+			prev, err := alert.Load(e.cfg.StateReadPath())
 			if err != nil {
 				return err
 			}
@@ -147,7 +147,7 @@ func watchCmd(e *env) *cobra.Command {
 					fmt.Printf("would send %s %s: %s\n", tag, a.Title, a.Desc)
 					continue
 				}
-				if err := notify(e.cfg.NotifyCmd, a); err != nil {
+				if err := notify(e.cfg, a); err != nil {
 					failed++
 					fmt.Fprintf(os.Stderr, "notify %s failed: %v\n", a.ID, err)
 					continue
@@ -183,10 +183,19 @@ func oneLine(st calc.Status) string {
 	return fmt.Sprintf("7d %.0f%% · 5h %.0f%% · %s", st.D7, st.H5, st.Reason)
 }
 
-// notify runs dc-notify (no shell) with the alert as an embed.
-func notify(cmd string, a alert.Alert) error {
+// notify sends the alert to the Discord webhook when one is configured,
+// otherwise runs notify_cmd (no shell) with dc-notify style arguments:
+// -t TITLE -d DESC -s ok|warn|fail [-F "name|value"]... [-p].
+func notify(c config.Config, a alert.Alert) error {
+	if c.WebhookURL != "" {
+		return postWebhook(c.WebhookURL, c.PingUser, a)
+	}
+	cmd := c.NotifyCmd
 	if cmd == "" {
-		return fmt.Errorf("notify_cmd not set")
+		return fmt.Errorf("no notifier: set webhook_url (or CLAUDE_BUDGET_WEBHOOK) or notify_cmd")
+	}
+	if _, err := exec.LookPath(cmd); err != nil {
+		return fmt.Errorf("notify_cmd %q not found; set webhook_url (or CLAUDE_BUDGET_WEBHOOK)", cmd)
 	}
 	args := []string{"-t", a.Title, "-d", a.Desc, "-s", a.Severity}
 	for _, f := range a.Fields {
@@ -240,7 +249,13 @@ func tuiCmd(e *env) *cobra.Command {
 		Short: "Live dashboard (F1 help, : commands, q quit)",
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
-			return tui.Run(e.cfg, e.st)
+			return tui.Run(e.cfg, e.st, func(now time.Time) (*calc.Reading, string) {
+				r, label, err := e.live(now)
+				if err != nil {
+					return nil, "snapshots (" + err.Error() + ")"
+				}
+				return r, label
+			})
 		},
 	}
 }

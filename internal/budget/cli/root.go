@@ -2,9 +2,11 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"github.com/Szmelc-INC/Agentic-101/internal/budget/calc"
 	"github.com/Szmelc-INC/Agentic-101/internal/budget/config"
 	"github.com/Szmelc-INC/Agentic-101/internal/budget/snap"
+	"github.com/Szmelc-INC/Agentic-101/internal/budget/source"
 	"github.com/Szmelc-INC/Agentic-101/internal/budget/ui"
 )
 
@@ -24,8 +27,11 @@ type env struct {
 	cfgPath string
 	file    string
 	noColor bool
+	src     string
+	fresh   bool
 	cfg     config.Config
 	st      ui.Styles
+	run     source.Runner // nil = exec (tests inject a fake)
 }
 
 func (e *env) load() error {
@@ -36,6 +42,12 @@ func (e *env) load() error {
 	if e.file != "" {
 		c.Snapshots = e.file
 	}
+	if e.src == "" {
+		e.src = c.Source
+	}
+	if !source.Valid(e.src) {
+		return fmt.Errorf("--source %q: want one of %s", e.src, strings.Join(source.Names, ", "))
+	}
 	if e.noColor || !ui.ColorWanted() {
 		ui.DisableColor()
 	}
@@ -43,13 +55,73 @@ func (e *env) load() error {
 	return nil
 }
 
-// status loads the last 8 days of snapshots and computes the status now.
+// probe is the live source built from the config.
+func (e *env) probe() *source.ProbeSource {
+	cache := filepath.Dir(config.CacheDir())
+	return &source.ProbeSource{Cmd: e.cfg.ClaudeCmd, Dir: cache, Cache: e.cfg.ProbeCache,
+		TTL: e.probeTTL(), Run: e.run}
+}
+
+// probeTTL honors BP_CACHE_S (prototype compatibility) over the config.
+func (e *env) probeTTL() time.Duration {
+	if v := os.Getenv("BP_CACHE_S"); v != "" {
+		var n int
+		if _, err := fmt.Sscanf(v, "%d", &n); err == nil && n >= 0 {
+			return time.Duration(n) * time.Second
+		}
+	}
+	return e.cfg.ProbeTTL()
+}
+
+// source returns the selected Source (auto = probe, then snapshots).
+func (e *env) source() source.Source {
+	snaps := &source.SnapshotSource{Path: e.cfg.Snapshots, Params: e.cfg.Params()}
+	switch e.src {
+	case source.Probe:
+		return e.probe()
+	case source.Snapshots:
+		return snaps
+	}
+	return &source.Fallback{Primary: e.probe(), Secondary: snaps}
+}
+
+// live returns the live reading for the overlay (nil when the source is
+// snapshots or the probe failed under auto) and a label for the output.
+func (e *env) live(now time.Time) (*calc.Reading, string, error) {
+	if e.src == source.Snapshots {
+		return nil, "snapshots", nil
+	}
+	r, err := e.probe().Read(context.Background(), now, e.fresh)
+	if err != nil {
+		if e.src == source.Probe {
+			return nil, "", fmt.Errorf("probe: %w", err)
+		}
+		return nil, "snapshots (probe failed)", nil
+	}
+	label := "probe"
+	if r.Cached {
+		label += fmt.Sprintf(" (cached %s ago)", calc.Dur(now.Sub(r.At)))
+	}
+	return &r, label, nil
+}
+
+// status computes the status now: snapshot history (last 8 days) for burn
+// rates, the live probe reading on top for the current values.
 func (e *env) status(now time.Time) (calc.Status, []snap.Snapshot, error) {
 	snaps, err := snap.Load(e.cfg.Snapshots, now.Add(-8*24*time.Hour).Unix())
 	if err != nil {
 		return calc.Status{}, nil, err
 	}
-	return calc.Compute(snaps, now, e.cfg.Params()), snaps, nil
+	st := calc.Compute(snaps, now, e.cfg.Params())
+	r, label, err := e.live(now)
+	if err != nil {
+		return st, snaps, err
+	}
+	if r != nil {
+		st = calc.ApplyLive(st, *r, now, e.cfg.Params())
+	}
+	st.Source = label
+	return st, snaps, nil
 }
 
 func printJSON(v any) error {
@@ -64,9 +136,12 @@ func Execute() int {
 	root := &cobra.Command{
 		Use:   "claude-budget",
 		Short: "Track Claude Code 5h/7d usage limits and pace the weekly budget",
-		Long: "szmelc-budget reads usage snapshots recorded by the Claude Code statusline hook\n" +
-			"and tells you how fast the 5-hour and 7-day limits burn, where the weekly one\n" +
-			"lands at reset, and how much you may spend per day to never get locked out.",
+		Long: "claude-budget reads the Claude Code 5-hour and 7-day usage windows and tells you\n" +
+			"how fast they burn, where the weekly one lands at reset, how much you may spend\n" +
+			"per day, and (plan) how many agents at which effort to run right now.\n\n" +
+			"Data sources (--source): probe = one tiny live request (haiku, no tools), cached\n" +
+			"for probe_cache_s seconds; snapshots = the statusline hook's samples (free, but\n" +
+			"they lag and undercount); auto = probe, falling back to snapshots.",
 		SilenceUsage:      true,
 		SilenceErrors:     true,
 		Version:           Version,
@@ -76,8 +151,13 @@ func Execute() int {
 	pf.StringVar(&e.cfgPath, "config", "", "config file (default "+config.Path()+")")
 	pf.StringVar(&e.file, "file", "", "snapshots file (default from config)")
 	pf.BoolVar(&e.noColor, "no-color", false, "disable colors (also NO_COLOR)")
+	pf.StringVar(&e.src, "source", "", "data source: auto|probe|snapshots (default from config: auto)")
+	pf.BoolVar(&e.fresh, "fresh", false, "skip the probe cache (one new live request)")
+	_ = root.RegisterFlagCompletionFunc("source", func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
+		return source.Names, cobra.ShellCompDirectiveNoFileComp
+	})
 
-	root.AddCommand(nowCmd(e), historyCmd(e), watchCmd(e), ecoCmd(e), tuiCmd(e), pruneCmd(e), configCmd(e))
+	root.AddCommand(nowCmd(e), historyCmd(e), watchCmd(e), ecoCmd(e), planCmd(e), tuiCmd(e), pruneCmd(e), configCmd(e))
 	styleHelp(root)
 
 	if err := root.Execute(); err != nil {
