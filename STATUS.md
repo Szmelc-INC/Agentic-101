@@ -1,5 +1,5 @@
 # STATUS
-progress: 6/6 (milestones M1–M6 in docs/ROADMAP.md; v0.3.0)
+progress: 6/6 (milestones M1–M6 in docs/ROADMAP.md; v0.3.1)
 last_touched: packaging/arch/PKGBUILD, flake.nix, Makefile, completions/, docs/ROADMAP.md, docs/README.md, README.md
 
 ## DONE
