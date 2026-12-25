@@ -1,0 +1,5 @@
+{"type":"system","subtype":"init","cwd":"/tmp/example","session_id":"00000000-0000-0000-0000-000000000000","tools":[],"mcp_servers":[],"model":"claude-haiku","permissionMode":"default","apiKeySource":"none","uuid":"00000000-0000-0000-0000-000000000001"}
+not json: a stray warning line
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"ok"}]},"session_id":"00000000-0000-0000-0000-000000000000","uuid":"00000000-0000-0000-0000-000000000002"}
+{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1798210200,"rateLimitType":"five_hour","overageStatus":"rejected","isUsingOverage":false,"unifiedWindows":{"five_hour":{"utilization":0.57,"resetsAt":1798210200,"status":"allowed"},"seven_day":{"utilization":0.2,"resetsAt":1798340400,"status":"allowed"}},"usageScopes":{"others":{}}},"uuid":"00000000-0000-0000-0000-000000000003","session_id":"00000000-0000-0000-0000-000000000000","written_at":"2026-12-25T14:30:36.280Z"}
+{"type":"result","subtype":"success","is_error":false,"num_turns":1,"result":"ok","session_id":"00000000-0000-0000-0000-000000000000","uuid":"00000000-0000-0000-0000-000000000004"}
