@@ -119,7 +119,7 @@ M3 snapshots; M6 needs M3 profiles.
 First slice (tracer bullet), no polish:
 
 1. `cmd/agentic/main.go` with cobra root + `status` subcommand, `--json`.
-2. `internal/source`: the `Source` interface and a `claude-budget` source (shell out to `claude-budget` or call its
+2. Reuse `internal/budget/source` (the `Source` interface, `probe` and `snapshots`) for the Claude source; call its
    package once it lands; stub with fixed data if absent).
 3. `internal/session`: list `.sessions/*/TASKS.md` under the git root, parse the budget line and task table
    (see [session-files.md](../agents/session-files.md)).
