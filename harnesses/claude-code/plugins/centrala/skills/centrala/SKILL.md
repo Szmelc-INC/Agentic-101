@@ -22,7 +22,9 @@ and the change is clearly safe. Changes apply in ~2 s (Claude Code hot-reloads t
 
 ## Rules
 - Always give `-r "reason"`; it lands in `logs/settings.md`.
-- Exit code 3 = the guardrails refused (blanket/privileged allow, auth or secret env, hooks, `/`, system roots).
+- Exit code 3 = the guardrails refused (allows that run arbitrary commands, blanket file rules or ones reaching
+  agent config/rc files/keys, auth/secret/code-injection env vars, `set` keys outside the reviewed list, `/`,
+  system roots).
   Do not work around a refusal: ask the user a yes/no question instead.
 - `--base` changes every future centrala session: only for generic, clearly safe rules, and list them in your
   final report.

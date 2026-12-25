@@ -59,10 +59,16 @@ centrala perm --base allow 'Bash(make *)'                  # base: sessions star
 Every write is atomic, backed up (`.claude/.settings-history/`) and logged (`logs/settings.md`).
 The guardrails refuse the following changes and exit with code 3, which means "ask the user instead":
 
-- blanket allows (`Bash`, `Bash(*)`, `*`) and allows that are blanket in practice: `sudo`/`pkexec`/`su`/`doas`,
-  shells, interpreters (`python`, `node`, …), also behind `env`/`exec`/`nohup`;
-- env keys for auth, routing or secrets (`ANTHROPIC_*`, `*_TOKEN`, `*_API_KEY`, `AWS_*`, …);
-- `hooks`, `*Helper`, `statusLine`, login keys via `set`;
+- allows that run arbitrary commands: `Bash`, `Bash(*)`, a wildcard or empty command (`Bash(* x)`), and
+  wrappers/shells/interpreters as the command (`sudo`, `env`, `xargs`, `find`, `timeout`, `nice`, `bash`, `sh`,
+  `python`, `node`, `awk`, `npx`, `ssh`, …, also by absolute path or as legacy `cmd:*`);
+- blanket file rules (`Edit`, `Write`, `Edit(**)`) and any file rule reaching `~/.claude*`, shell rc files,
+  `~/.ssh`, `~/.gnupg` or the centrala base settings;
+- env keys for auth, routing or secrets (`ANTHROPIC_*`, `CLAUDE_*`, `*_TOKEN`, `*_API_KEY`, `*_proxy`, `AWS_*`, …)
+  and keys that inject code into every command (`PATH`, `BASH_ENV`, `ENV`, `LD_*`, `BASH_FUNC_*`, `GIT_*`,
+  `NODE_*`, `PYTHON*`, `HOME`, `ZDOTDIR`, …);
+- `set` on any key outside a reviewed list (`includeCoAuthoredBy`, `outputStyle`, `language`, `model`, …;
+  `centrala perm set --help`): plugins, MCP servers, hooks, sandbox, cleanup and login keys need the user;
 - `/` as a working dir, and system roots (`/etc`, `/usr`, …) unless you pass `--force`;
 - removing a base deny rule.
 

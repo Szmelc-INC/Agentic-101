@@ -52,18 +52,74 @@ var Ops = [][2]string{
 	{"undeny", "RULE       remove a deny rule this scope added"},
 	{"env", "KEY=VALUE     set a session env var (later Bash calls)"},
 	{"unenv", "KEY         remove a session env var"},
-	{"set", "KEY JSON      set any other top-level settings key"},
+	{"set", "KEY JSON      set a reviewed top-level settings key"},
 	{"unset", "KEY         remove a top-level settings key"},
 }
 
 var (
-	blanket   = map[string]bool{"*": true, "Bash": true, "Bash(*)": true, "Bash(:*)": true, "Bash(**)": true}
-	privRule  = regexp.MustCompile(`^Bash\((env |exec |nohup |command )?(sudo|pkexec|su|doas|bash|sh|zsh|dash|fish|python3?|perl|ruby|node|deno|bun|eval)\b`)
-	envDenied = regexp.MustCompile(`^(ANTHROPIC_|CLAUDE_CODE_OAUTH|CLAUDE_CONFIG_DIR$|AWS_|GOOGLE_|AZURE_|.*(TOKEN|SECRET|PASSWORD|API_KEY|APIKEY)$)`)
-	setDenied = map[string]bool{"hooks": true, "apiKeyHelper": true, "awsAuthRefresh": true, "awsCredentialExport": true, "statusLine": true, "forceLoginMethod": true, "forceLoginOrgUUID": true, "permissions": true, "env": true, "disableAllHooks": true,
-		"sandbox": true, "skipDangerousModePermissionPrompt": true, "disableBypassPermissionsMode": true, "allowManagedHooksOnly": true}
+	blanket = map[string]bool{"*": true, "Bash": true, "Bash(*)": true, "Bash(:*)": true, "Bash(**)": true,
+		"Edit": true, "Write": true, "NotebookEdit": true, "MultiEdit": true}
+	// wrappers run their arguments as a command, so Bash(<wrapper> …) is blanket in practice.
+	wrappers = map[string]bool{
+		"sudo": true, "pkexec": true, "su": true, "doas": true, "run0": true,
+		"env": true, "exec": true, "nohup": true, "command": true, "builtin": true, "xargs": true, "timeout": true,
+		"nice": true, "ionice": true, "time": true, "stdbuf": true, "setsid": true, "chroot": true, "unshare": true,
+		"nsenter": true, "watch": true, "strace": true, "ltrace": true, "find": true, "parallel": true, "script": true,
+		"bash": true, "sh": true, "zsh": true, "dash": true, "fish": true, "ksh": true, "csh": true, "tcsh": true,
+		"python": true, "python3": true, "perl": true, "ruby": true, "node": true, "deno": true, "bun": true,
+		"php": true, "lua": true, "awk": true, "gawk": true, "busybox": true, "eval": true, "source": true, ".": true,
+		"npx": true, "uvx": true, "pipx": true, "ssh": true,
+	}
+	// pathRe catches file-tool rules that reach the agent's own config, shell rc files or key material.
+	pathRe   = regexp.MustCompile(`(^|/|~)(\.claude|\.claude\.json|\.bashrc|\.bash_profile|\.profile|\.zshrc|\.zshenv|\.zprofile|\.zlogin|\.config/fish|\.ssh|\.gnupg|\.centrala/settings\.json)`)
+	fileTool = regexp.MustCompile(`^(Edit|Write|MultiEdit|NotebookEdit|Read)\((.*)\)$`)
+	bashRule = regexp.MustCompile(`^Bash\((.*)\)$`)
+	// envDenied: auth/routing/secrets, and variables that inject code into every command.
+	envDenied = regexp.MustCompile(`^(ANTHROPIC_|CLAUDE_|CENTRALA_|AWS_|GOOGLE_|AZURE_|LD_|DYLD_|BASH_FUNC_|GIT_|NODE_|PYTHON|PERL|RUBY|` +
+		`(BASH_ENV|ENV|PATH|HOME|ZDOTDIR|SHELL|SHELLOPTS|BASHOPTS|PROMPT_COMMAND|IFS|SSH_AUTH_SOCK|GNUPGHOME|XDG_CONFIG_HOME)$|` +
+		`(?i:.*_proxy$)|.*(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|APIKEY|CREDENTIALS?)$)`)
+	// setAllowed: top-level keys `perm set` may touch (everything else: ask the user).
+	setAllowed = map[string]bool{"includeCoAuthoredBy": true, "includeGitInstructions": true, "outputStyle": true,
+		"language": true, "alwaysThinkingEnabled": true, "spinnerTipsEnabled": true, "showTurnDuration": true,
+		"respectGitignore": true, "prefersReducedMotion": true, "model": true, "plansDirectory": true, "attribution": true}
 	systemDirs = []string{"/etc", "/usr", "/boot", "/root", "/proc", "/sys", "/dev", "/var", "/bin", "/sbin", "/lib", "/lib64", "/opt", "/srv"}
 )
+
+// SetAllowed lists the keys `perm set` accepts (sorted).
+func SetAllowed() []string {
+	out := make([]string, 0, len(setAllowed))
+	for k := range setAllowed {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// checkAllow refuses allow rules that are blanket in practice.
+func checkAllow(rule string) error {
+	if blanket[rule] {
+		return refuse("blanket allow rule %q", rule)
+	}
+	if m := bashRule.FindStringSubmatch(rule); m != nil {
+		spec := strings.TrimSpace(m[1])
+		first, _, _ := strings.Cut(spec, " ")
+		first, _, _ = strings.Cut(first, ":") // legacy Bash(cmd:*)
+		if first == "" || strings.ContainsAny(first, "*?[") || wrappers[first] || strings.Contains(first, "/") && wrappers[first[strings.LastIndex(first, "/")+1:]] {
+			return refuse("allow rule %q runs arbitrary commands (wrapper, shell, interpreter or wildcard command)", rule)
+		}
+		return nil
+	}
+	if m := fileTool.FindStringSubmatch(rule); m != nil {
+		p := strings.TrimSpace(m[2])
+		if m[1] != "Read" && (p == "" || p == "**" || p == "/**" || p == "//**" || p == "~/**" || p == "*") {
+			return refuse("blanket file rule %q", rule)
+		}
+		if pathRe.MatchString(p) {
+			return refuse("rule %q reaches agent config, shell rc files or key material", rule)
+		}
+	}
+	return nil
+}
 
 // ErrRefused marks a change the guardrails reject; the agent should ask a human.
 var ErrRefused = errors.New("refused")
@@ -187,8 +243,10 @@ func Apply(t Target, c Change, now time.Time) (string, error) {
 			return "", err
 		}
 	case "allow", "ask", "deny":
-		if c.Op == "allow" && (blanket[arg] || privRule.MatchString(arg)) {
-			return "", refuse("blanket or privileged allow rule %q", arg)
+		if c.Op == "allow" {
+			if err := checkAllow(arg); err != nil {
+				return "", err
+			}
 		}
 		if err := editList(c.Op, arg, true); err != nil {
 			return "", err
@@ -223,8 +281,8 @@ func Apply(t Target, c Change, now time.Time) (string, error) {
 			data["env"] = env
 		}
 	case "set", "unset":
-		if setDenied[arg] || strings.HasSuffix(arg, "Helper") {
-			return "", refuse("setting %q here (use the dedicated subcommand)", arg)
+		if !setAllowed[arg] {
+			return "", refuse("key %q is not on the reviewed list (%s); dirs, rules and env have their own subcommands", arg, strings.Join(SetAllowed(), ", "))
 		}
 		if c.Op == "set" {
 			var v any

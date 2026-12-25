@@ -41,8 +41,11 @@ func permCmd(e *Env) *cobra.Command {
 		Short: "Change THIS session's Claude Code settings (live in ~2 s, logged, undoable)",
 		Long: "Edits <workspace>/.claude/settings.local.json, which Claude Code hot-reloads: working dirs,\n" +
 			"permission rules, env vars and other keys. Every write is atomic, backed up and logged.\n" +
-			"Guardrails refuse blanket/privileged allows, auth/secret env keys, hooks/helpers, '/' and\n" +
-			"(without --force) system roots; exit code 3 = refused: ask the user instead.\n" +
+			"Guardrails (exit code 3 = refused: ask the user instead) refuse: allows that run arbitrary\n" +
+			"commands (Bash, Bash(*), wrappers like env/xargs/find/timeout, shells, interpreters, a wildcard\n" +
+			"command), blanket Edit/Write and rules reaching ~/.claude, shell rc files or keys; env vars for\n" +
+			"auth/secrets/proxies or code injection (PATH, BASH_ENV, LD_*, …); `set` keys outside a reviewed\n" +
+			"list; '/' and (without --force) system roots; removing base deny rules.\n" +
 			"--base edits <root>/settings.json instead: every session started afterwards.",
 		Example: "  centrala perm add-dir /mnt/data -r \"dataset lives there\"\n" +
 			"  centrala perm allow 'Bash(docker compose *)' -r \"compose stack\"\n" +
@@ -61,7 +64,7 @@ func permCmd(e *Env) *cobra.Command {
 		n := 1
 		if name == "set" {
 			argName, n = "KEY JSON", 2
-			desc = strings.TrimPrefix(strings.TrimSpace(desc), "JSON")
+			desc = strings.TrimPrefix(strings.TrimSpace(desc), "JSON") + " (reviewed keys: " + strings.Join(centrala.SetAllowed(), ", ") + ")"
 		}
 		sub := &cobra.Command{
 			Use:   name + " " + argName,

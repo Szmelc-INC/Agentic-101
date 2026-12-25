@@ -29,10 +29,19 @@ type Root string
 // DefaultRoot is $CENTRALA_ROOT, else ~/.centrala.
 func DefaultRoot() Root {
 	if r := os.Getenv("CENTRALA_ROOT"); r != "" {
-		return Root(r)
+		return Abs(r)
 	}
 	home, _ := os.UserHomeDir()
 	return Root(filepath.Join(home, ".centrala"))
+}
+
+// Abs makes a root absolute (workspace paths, --settings and the trust key
+// must not depend on the cwd).
+func Abs(p string) Root {
+	if a, err := filepath.Abs(p); err == nil {
+		return Root(a)
+	}
+	return Root(p)
 }
 
 func (r Root) Path() string         { return string(r) }

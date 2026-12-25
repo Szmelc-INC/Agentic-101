@@ -37,7 +37,7 @@ type Env struct {
 // Root resolves --root.
 func (e *Env) Root() centrala.Root {
 	if e.RootDir != "" {
-		return centrala.Root(e.RootDir)
+		return centrala.Abs(e.RootDir)
 	}
 	return centrala.DefaultRoot()
 }
