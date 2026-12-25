@@ -44,7 +44,7 @@ including a turn whose `result_type` is not `success`; `--json` still prints the
   "workspace": "/abs/dir",
   "response": "final assistant text",
   "result_type": "success",
-  "error": {"stage": "start|create|subscribe|send|turn|timeout", "code": -32031, "type": "", "message": ""},
+  "error": {"stage": "start|create|subscribe|send|turn|timeout|interrupted", "code": -32031, "type": "", "message": ""},
   "tool_calls": 2,
   "permission_denials": [{"tool": "Bash", "risk": "high"}],
   "duration_ms": 1500,
@@ -58,7 +58,7 @@ including a turn whose `result_type` is not `success`; `--json` still prints the
 
 `error` only on failure (`code` = JSON-RPC code when the server returned one). `result_type` is the server's
 (`success`, `cancelled`, `error_max_turns`, `error_max_budget`, `error_during_execution`, `error_max_tool_calls`)
-or `failed` (a `turn.failed` event) / `cancelled` (timeout). `turn_tokens` and `turn_usage` come from the
+or `failed` (a `turn.failed` event) / `cancelled` (timeout or Ctrl-C). `turn_tokens` and `turn_usage` come from the
 `turn.completed` event; `usage` is `session/usage` read after it (sqlite totals of the whole session, may lag
 the event slightly). The API key is never part of the result or of any message.
 
@@ -78,7 +78,7 @@ Param schemas are strict (an unknown key = -32602). The run flow:
 2. `session/subscribe {sessionId, deliveryKind: "desktop-continuous"}`; events flow only after this.
 3. `session/send {sessionId, content, modelSelection: {providerId, modelId}, inputId, toolDenylist?}` returns `{accepted, sessionId, stateRevision}` at once. The model selection is a top-level send param (the server builds its internal intent from it); without it and without a configured default the CLI fails with "Select a model before sending a message".
 4. `session/event` notifications `{eventId, sessionId, turnId?, seq, timestamp, type, payload}`. Types include `turn.started`, `part.delta {messageId, partId, field, delta}`, `tool.updated {kind, toolName, ...}`, `permission.requested`, `turn.completed {response, tokenCount, usage, toolCallCount, duration, inputId, resultType}` and `turn.failed {error:{type,message,code}, turnPhase, inputId}`. The driver ends on the completed/failed event of its own `inputId` and session (child and other sessions are ignored).
-5. `session/usage {sessionId}`, then `session/close {sessionId}`; on timeout or Ctrl-C `session/stop {sessionId}` first. Then stdin EOF; kill after 5 s.
+5. `session/usage {sessionId}`, then `session/close {sessionId}`; on timeout or Ctrl-C `session/stop {sessionId}` first. Then stdin EOF; after 5 s the server's process group is killed.
 
 Server requests the driver answers:
 

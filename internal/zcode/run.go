@@ -89,7 +89,7 @@ func (w wireUsage) usage() *Usage {
 
 // ErrorInfo is why a run did not succeed.
 type ErrorInfo struct {
-	Stage   string `json:"stage"` // start|create|subscribe|send|turn|timeout
+	Stage   string `json:"stage"` // start|create|subscribe|send|turn|timeout|interrupted
 	Code    int    `json:"code,omitempty"`
 	Type    string `json:"type,omitempty"`
 	Message string `json:"message"`
@@ -369,7 +369,11 @@ func (ss *Session) Run(ctx context.Context) (*Result, error) {
 		cancel()
 		ss.collect(r)
 		r.ResultType = "cancelled"
-		return fail("timeout", ctx.Err())
+		stage := "timeout"
+		if errors.Is(ctx.Err(), context.Canceled) {
+			stage = "interrupted"
+		}
+		return fail(stage, ctx.Err())
 	}
 	s.mu.Lock()
 	final := s.final

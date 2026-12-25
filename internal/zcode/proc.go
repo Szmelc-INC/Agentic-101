@@ -42,6 +42,7 @@ type Proc struct {
 func Start(bin, dir string, setup func(*Conn)) (*Proc, error) {
 	cmd := exec.Command(bin, "app-server")
 	cmd.Dir = dir
+	ownGroup(cmd)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -70,15 +71,20 @@ func Start(bin, dir string, setup func(*Conn)) (*Proc, error) {
 // Stderr is the last few KB the app-server wrote to stderr.
 func (p *Proc) Stderr() string { return strings.TrimSpace(p.tail.String()) }
 
-// Close ends the server: stdin EOF, then kill after grace.
+// Close ends the server: stdin EOF, then kill its process group after grace.
 func (p *Proc) Close(grace time.Duration) error {
 	_ = p.stdin.Close()
 	select {
 	case err := <-p.wait:
 		return err
 	case <-time.After(grace):
-		_ = p.cmd.Process.Kill()
-		return <-p.wait
+	}
+	killGroup(p.cmd)
+	select {
+	case err := <-p.wait:
+		return err
+	case <-time.After(5 * time.Second): // a grandchild outside the group still holds stdout
+		return errors.New("app-server did not exit after kill")
 	}
 }
 
