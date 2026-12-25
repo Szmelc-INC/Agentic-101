@@ -50,11 +50,14 @@ install: build completions
 	install -Dm644 completions/_agentic $(DESTDIR)$(PREFIX)/share/zsh/site-functions/_agentic
 	install -Dm644 completions/agentic.bash $(DESTDIR)$(PREFIX)/share/bash-completion/completions/agentic
 	install -Dm644 completions/agentic.fish $(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/agentic.fish
+	install -Dm644 packaging/systemd/agentic-backup.timer $(DESTDIR)$(UNITDIR)/agentic-backup.timer
 	install -Dm644 harnesses/claude-code/budget-hook/budget_hook.py $(DESTDIR)$(PREFIX)/lib/claude-budget/budget_hook.py
 	install -Dm644 packaging/systemd/claude-budget-watch.timer $(DESTDIR)$(UNITDIR)/claude-budget-watch.timer
 	mkdir -p $(DESTDIR)$(UNITDIR)
 	sed 's|%h/.local/bin/claude-budget|$(PREFIX)/bin/claude-budget|' packaging/systemd/claude-budget-watch.service \
 		> $(DESTDIR)$(UNITDIR)/claude-budget-watch.service
+	sed 's|/usr/bin/agentic|$(PREFIX)/bin/agentic|' packaging/systemd/agentic-backup.service \
+		> $(DESTDIR)$(UNITDIR)/agentic-backup.service
 	mkdir -p $(DESTDIR)$(PREFIX)/share/agentic-101
 	cp -r harnesses/claude-code/plugins $(DESTDIR)$(PREFIX)/share/agentic-101/
 

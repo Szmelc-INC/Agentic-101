@@ -4,8 +4,13 @@ Reference and planning documents that do not belong to one topic folder.
 
 | Doc | What |
 |---|---|
-| [ROADMAP.md](ROADMAP.md) | Spec for `agentic`: Go CLI + TUI to find, run and manage configs, sessions, backups, profiles, ARMY dashboard |
-| [claude-budget.md](claude-budget.md) | Usage windows and the `claude-budget` tool (pending, added separately) |
+| [ROADMAP.md](ROADMAP.md) | `agentic` spec, contracts and milestones (all done in v0.3.0) |
+| [agentic-tui.md](agentic-tui.md) | `agentic tui`: tabs, keys, pluggable screens |
+| [agentic-profiles.md](agentic-profiles.md) | `config`, `snapshot`, `profile`: safety model, what is never captured |
+| [agentic-backup.md](agentic-backup.md) | `backup run/list/verify/restore/prune/schedule`, encryption |
+| [agentic-army.md](agentic-army.md) | `army`, `provider`: providers, env vars, ledger, queue |
+| [agentic-harnesses.md](agentic-harnesses.md) | Supported harnesses, captured paths, `harness install` |
+| [claude-budget.md](claude-budget.md) | Usage windows and `claude-budget` (sources oauth/probe/snapshots, plan) |
 
 Topic docs live next to their topic: [agents](../agents/README.md), [providers](../providers/README.md),
 [harnesses](../harnesses/README.md).
