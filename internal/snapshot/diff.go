@@ -198,8 +198,8 @@ func IsText(b []byte) bool {
 
 var (
 	reJSONSecret = regexp.MustCompile(`(?i)("[^"\n]*(?:api[_-]?key|apikey|token|secret|passw|credential|private[_-]?key|access[_-]?key|authorization|bearer|cookie)[^"\n]*"\s*:\s*)"([^"\n]*)"`)
-	reEnvSecret  = regexp.MustCompile(`(?im)^(\s*(?:export\s+)?[A-Za-z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)[A-Za-z0-9_]*\s*[=:]\s*)(\S.*)$`)
-	reBareSecret = regexp.MustCompile(`sk-ant-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}`)
+	reEnvSecret  = regexp.MustCompile(`(?m)^(\s*(?:export\s+)?(?:[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)[A-Z0-9_]*|[a-z0-9_]*(?:api_?key|token|secret|password)[a-z0-9_]*)\s*[=:]\s*)(\S.*)$`)
+	reBareSecret = regexp.MustCompile(`\b(?:sk-ant-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,})`)
 	reDigits     = regexp.MustCompile(`^[0-9]*$`)
 )
 
