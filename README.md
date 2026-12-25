@@ -1,18 +1,35 @@
-# Szajs-4-Claude
+# Agentic-101
 
-[![CI](https://github.com/Szmelc-INC/Szajs-4-Claude/actions/workflows/ci.yml/badge.svg)](https://github.com/Szmelc-INC/Szajs-4-Claude/actions/workflows/ci.yml)
+[![CI](https://github.com/Szmelc-INC/Agentic-101/actions/workflows/ci.yml/badge.svg)](https://github.com/Szmelc-INC/Agentic-101/actions/workflows/ci.yml)
 ![license](https://img.shields.io/badge/license-MIT-105c5c)
 ![go](https://img.shields.io/badge/Go-1.24+-1f8a8a)
 ![python](https://img.shields.io/badge/Python-3.9+-c0c0c0)
 ![claude code](https://img.shields.io/badge/Claude%20Code-add--ons-1f8a8a)
 
-Odds and ends that make [Claude Code](https://code.claude.com) nicer to sit in front of.
+Agentic 101: a public, practical handbook and toolbox for working with AI agents. It covers agent
+patterns, providers, harnesses, and the tools and scripts that tie them together. Everything here is
+tested on a real daily setup.
+
+| Section | What's inside |
+| --- | --- |
+| [`agents/`](agents) | Orchestration patterns: tasks, subagents, budgets, crash-safe session files, a `CLAUDE.md` template |
+| [`providers/`](providers) | Model providers (cloud, free tiers, local): limits, costs, quirks |
+| [`harnesses/`](harnesses) | Agent CLIs and their add-ons, starting with [`claude-code/`](harnesses/claude-code) |
+| [`cmd/`](cmd), [`internal/`](internal) | Go programs (one module): `ctp`, `claude-budget` (coming) |
+| [`scripts/`](scripts) | Small standalone helpers |
+| [`docs/`](docs) | Roadmap and design notes |
+
+Full map: [INDEX.md](INDEX.md).
+
+### Tools
 
 | | What | Where |
 | --- | --- | --- |
 | **ctp** | Teleprompter on top: Claude's step-by-step narration in a pinned tmux strip above the session | [`cmd/ctp`](cmd/ctp), [`internal/`](internal) |
-| **teleprompter** | The same idea as a Claude Code mod, drawn inside the CLI above the prompt | [`plugins/teleprompter`](plugins/teleprompter) |
-| **statusbar-10k** | Status line with 5h / 7d limits, reset times and live countdowns | [`statusbar`](statusbar) |
+| **teleprompter** | The same idea as a Claude Code mod, drawn inside the CLI above the prompt | [`harnesses/claude-code/plugins/teleprompter`](harnesses/claude-code/plugins/teleprompter) |
+| **statusbar-10k** | Status line with 5h / 7d limits, reset times and live countdowns | [`harnesses/claude-code/statusbar`](harnesses/claude-code/statusbar) |
+
+> Formerly **Szajs-4-Claude**. Old links redirect.
 
 ## ctp — teleprompter on top
 
@@ -35,7 +52,7 @@ ctp split -- --model opus -c     # anything after -- goes to claude
 
 Works in any terminal (kitty, foot, alacritty, …). Outside tmux, `ctp split` starts a private, invisible tmux of its own (socket `ctp`, no status bar, no Esc delay, true color, mouse): what you see is your terminal split in two, the strip on top and Claude with its usual prompt and status line below. Your own tmux and its config are never touched. Inside tmux it splits the current window. When Claude exits, the strip and the private tmux close with it.
 
-If the [teleprompter mod](plugins/teleprompter) is installed, Claude started by `ctp split` gets `CTP_STRIP=1` and the mod hides its own band above the prompt, so the narration is shown once, on top.
+If the [teleprompter mod](harnesses/claude-code/plugins/teleprompter) is installed, Claude started by `ctp split` gets `CTP_STRIP=1` and the mod hides its own band above the prompt, so the narration is shown once, on top.
 
 > The strip follows sessions started through `ctp split` (or any session with `ctp watch -s ID` in another pane or window). A Claude session that is already running cannot be moved under a strip after the fact.
 
@@ -81,7 +98,7 @@ ctp completion zsh|bash|fish  shell completion
 
 Global flags: `--config FILE`, `--no-color` (or `NO_COLOR`), `--json`.
 
-The [teleprompter mod](plugins/teleprompter) needs no tmux and no alias: it runs inside a plain `claude`, takes the narration straight from the conversation as it is written, and keeps each session's own, pinned above the prompt. `ctp` reads Claude Code's own session transcripts (`~/.claude/projects/<dir>/<session>.jsonl`, or under `$CLAUDE_CONFIG_DIR`), so it needs no plugin and works with any Claude Code session, resumed ones included. Subagent narration and final answers are switchable.
+The [teleprompter mod](harnesses/claude-code/plugins/teleprompter) needs no tmux and no alias: it runs inside a plain `claude`, takes the narration straight from the conversation as it is written, and keeps each session's own, pinned above the prompt. `ctp` reads Claude Code's own session transcripts (`~/.claude/projects/<dir>/<session>.jsonl`, or under `$CLAUDE_CONFIG_DIR`), so it needs no plugin and works with any Claude Code session, resumed ones included. Subagent narration and final answers are switchable.
 
 ### Config
 
@@ -110,32 +127,32 @@ Tip: `alias cc='ctp split --'` and start Claude with `cc` (`cc --resume`, `cc --
 **Arch Linux**
 
 ```sh
-git clone https://github.com/Szmelc-INC/Szajs-4-Claude && cd Szajs-4-Claude/packaging/arch
+git clone https://github.com/Szmelc-INC/Agentic-101 && cd Agentic-101/packaging/arch
 makepkg -si
 ```
 
-It installs `ctp` with its zsh/bash/fish completions, `statusbar-10k`, and the teleprompter mod under `/usr/share/szajs-4-claude/`.
+It installs `ctp` with its zsh/bash/fish completions, `statusbar-10k`, and the teleprompter mod under `/usr/share/agentic-101/`.
 
 **Nix**
 
 ```sh
-nix run github:Szmelc-INC/Szajs-4-Claude -- split
-nix profile install github:Szmelc-INC/Szajs-4-Claude
+nix run github:Szmelc-INC/Agentic-101 -- split
+nix profile install github:Szmelc-INC/Agentic-101
 ```
 
 **Go**
 
 ```sh
-go install github.com/Szmelc-INC/Szajs-4-Claude/cmd/ctp@latest
+go install github.com/Szmelc-INC/Agentic-101/cmd/ctp@latest
 ```
 
 **Claude Code mod** (the in-CLI strip), at the Claude Code prompt:
 
 ```
-/plugin install teleprompter --marketplace Szmelc-INC/Szajs-4-Claude
+/plugin install teleprompter --marketplace Szmelc-INC/Agentic-101
 ```
 
-**Status line:** see [statusbar/README.md](statusbar/README.md).
+**Status line:** see [harnesses/claude-code/statusbar/README.md](harnesses/claude-code/statusbar/README.md).
 
 ## Develop
 
@@ -145,7 +162,7 @@ make build      # ./bin/ctp
 make completions
 ```
 
-The mod is checked with `claude plugin validate plugins/teleprompter` and `claude plugin test plugins/teleprompter`.
+The mod is checked with `claude plugin validate harnesses/claude-code/plugins/teleprompter` and `claude plugin test harnesses/claude-code/plugins/teleprompter`.
 
 ## License
 
