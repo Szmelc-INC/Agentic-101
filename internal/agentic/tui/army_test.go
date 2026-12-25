@@ -17,6 +17,8 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	os.Setenv("XDG_DATA_HOME", dir)
+	os.Setenv("HOME", dir) // the Profiles tab reads harness config under HOME
+	os.Setenv("PATH", dir) // ... and detects harnesses by binary
 	code := m.Run()
 	os.RemoveAll(dir)
 	os.Exit(code)
