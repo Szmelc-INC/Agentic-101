@@ -87,7 +87,7 @@ func harnessCmd(e *Env) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.AddCommand(list, detect)
+	cmd.AddCommand(list, detect, harnessInfoCmd(e), harnessInstallCmd(e))
 	return cmd
 }
 
@@ -99,21 +99,29 @@ func harnessInfos() ([]harnessInfo, error) {
 	var out []harnessInfo
 	for _, n := range harness.Names() {
 		h, _ := harness.Get(n)
-		i := harnessInfo{Name: n, Detected: h.Detect != nil && h.Detect(home), Paths: h.Paths, Present: []string{},
-			Exclude: append(harness.HardExclusions(), h.Exclude...)}
-		for _, p := range h.Paths {
-			if _, err := os.Lstat(filepath.Join(home, filepath.FromSlash(strings.TrimSuffix(p, "/")))); err == nil {
-				i.Present = append(i.Present, p)
-			}
-		}
-		files, err := h.Files(home)
+		i, err := infoFor(h, home)
 		if err != nil {
 			return nil, err
 		}
-		i.Files = len(files)
 		out = append(out, i)
 	}
 	return out, nil
+}
+
+func infoFor(h harness.Harness, home string) (harnessInfo, error) {
+	i := harnessInfo{Name: h.Name, Detected: h.Detect != nil && h.Detect(home), Paths: h.Paths, Present: []string{},
+		Exclude: append(harness.HardExclusions(), h.Exclude...)}
+	for _, p := range h.Paths {
+		if _, err := os.Lstat(filepath.Join(home, filepath.FromSlash(strings.TrimSuffix(p, "/")))); err == nil {
+			i.Present = append(i.Present, p)
+		}
+	}
+	files, err := h.Files(home)
+	if err != nil {
+		return i, err
+	}
+	i.Files = len(files)
+	return i, nil
 }
 
 // splitHarness takes an optional leading harness name off args (default

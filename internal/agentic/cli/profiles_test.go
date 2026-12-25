@@ -45,9 +45,19 @@ func runErr(t *testing.T, args ...string) (string, error) {
 func TestHarnessAndConfigCLI(t *testing.T) {
 	tempClaude(t)
 	var hs []harnessInfo
-	if err := json.Unmarshal([]byte(run(t, "harness", "list", "--json")), &hs); err != nil || len(hs) == 0 ||
-		hs[0].Name != "claude-code" || !hs[0].Detected || hs[0].Files != 3 {
+	if err := json.Unmarshal([]byte(run(t, "harness", "list", "--json")), &hs); err != nil || len(hs) == 0 {
 		t.Fatalf("harness list: %+v %v", hs, err)
+	}
+	var cc harnessInfo
+	for _, h := range hs {
+		if h.Name == "claude-code" {
+			cc = h
+		} else if h.Detected {
+			t.Fatalf("%s detected in a claude-only HOME", h.Name)
+		}
+	}
+	if !cc.Detected || cc.Files != 3 {
+		t.Fatalf("claude-code entry: %+v", cc)
 	}
 	if out := run(t, "harness", "detect"); strings.TrimSpace(out) != "claude-code" {
 		t.Fatalf("detect: %q", out)
