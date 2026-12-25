@@ -15,7 +15,7 @@ tested on a real daily setup.
 | [`agents/`](agents) | Orchestration patterns: tasks, subagents, budgets, crash-safe session files, a `CLAUDE.md` template |
 | [`providers/`](providers) | Model providers (cloud, free tiers, local): limits, costs, quirks |
 | [`harnesses/`](harnesses) | Agent CLIs and their add-ons, starting with [`claude-code/`](harnesses/claude-code) |
-| [`cmd/`](cmd), [`internal/`](internal) | Go programs (one module): `ctp`, `claude-budget` |
+| [`cmd/`](cmd), [`internal/`](internal) | Go programs (one module): `agentic`, `ctp`, `claude-budget` |
 | [`scripts/`](scripts) | Small standalone helpers |
 | [`docs/`](docs) | Roadmap and design notes |
 
@@ -25,9 +25,10 @@ Full map: [INDEX.md](INDEX.md).
 
 | | What | Where |
 | --- | --- | --- |
+| **agentic** | One CLI + TUI over agents, providers, sessions and limits (`agentic status`; more in the [roadmap](docs/ROADMAP.md)) | [`cmd/agentic`](cmd/agentic), [`internal/agentic`](internal/agentic) |
 | **ctp** | Teleprompter on top: Claude's step-by-step narration in a pinned tmux strip above the session | [`cmd/ctp`](cmd/ctp), [`internal/`](internal) |
 | **teleprompter** | The same idea as a Claude Code mod, drawn inside the CLI above the prompt | [`harnesses/claude-code/plugins/teleprompter`](harnesses/claude-code/plugins/teleprompter) |
-| **claude-budget** | 5h / 7d usage budget: live probe, burn projection, alerts, and a `plan` that sizes agents and effort | [`cmd/claude-budget`](cmd/claude-budget), [`docs/claude-budget.md`](docs/claude-budget.md) |
+| **claude-budget** | 5h / 7d usage budget: free usage endpoint or live probe, burn projection, alerts, and a `plan` that sizes agents and effort | [`cmd/claude-budget`](cmd/claude-budget), [`docs/claude-budget.md`](docs/claude-budget.md) |
 | **statusbar-10k** | Status line with 5h / 7d limits, reset times and live countdowns | [`harnesses/claude-code/statusbar`](harnesses/claude-code/statusbar) |
 
 > Formerly **Szajs-4-Claude**. Old links redirect.

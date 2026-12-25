@@ -1,6 +1,6 @@
 # Roadmap: `agentic`, one CLI + TUI to find, run and manage everything
 
-Status: spec. Go, cobra (CLI), bubbletea + lipgloss (TUI). One root module, binary `cmd/agentic`.
+Status: M1 done (`agentic status`). Go, cobra (CLI), bubbletea + lipgloss (TUI). One root module, binary `cmd/agentic`.
 
 ## Goal
 
@@ -83,7 +83,7 @@ type Source interface {
 
 | Source | Provides | Origin |
 |---|---|---|
-| claude-budget | 5h/7d usage, resets, tier, max agents | [cmd/claude-budget](../cmd/claude-budget) (pending) |
+| claude-budget | 5h/7d usage, resets, tier, max agents | [internal/provider/claude](../internal/provider/claude) over [internal/budget](../internal/budget) |
 | session boards | sessions, tasks, agent log tails | `.sessions/` files, [format](../agents/session-files.md) |
 | Gemini / Groq / Cohere | headers and 429 bodies | HTTP, keys from env |
 | Ollama | `/api/ps`, `/api/tags` | local HTTP |
@@ -114,7 +114,27 @@ New provider = one file implementing `Source` plus a registry line; nothing else
 Order is a DAG: M1 freezes the `Source` and `Status` contracts; M2, M3 and M5 plug into them in parallel; M4 needs
 M3 snapshots; M6 needs M3 profiles.
 
+## Contracts (frozen in M1)
+
+New work plugs in here without touching callers.
+
+| Contract | Where | Rule |
+|---|---|---|
+| `provider.Source{Name; Probe(ctx) (Status, error)}`, `Status`, `Window`, `Kind*`, `State*`, `Origin*` | [internal/provider](../internal/provider/provider.go) | new provider = new package + `provider.Register` in `init()` + one blank import in [internal/provider/all](../internal/provider/all/all.go) |
+| `state.Report` / `state.Gather(ctx, Options)` | [internal/agentic/state](../internal/agentic/state/state.go) | CLI and TUI render a Report; they never read sources directly |
+| `session.Session`, `Task`, `Parse`, `List`, `Load`, `Root` | [internal/session](../internal/session/session.go) | read-only view of `.sessions/` |
+| `cli.Register(order, func(*Env) *cobra.Command)`, `cli.Env`, `cli.DefaultCmd` | [internal/agentic/cli](../internal/agentic/cli/root.go) | one file per command group, self-registering; the TUI sets `DefaultCmd` |
+| Styles, gauges, tables, colored help | [internal/budget/ui](../internal/budget/ui) | reuse; palette from `config.Default().Colors` |
+
+Register orders: status 10, config 20, snapshot 30, session 40, backup 50, profile 60, army 70, harness 80,
+provider 90, tui 100.
+
 ## NEXT
+
+M2 (TUI), M3 (profiles + snapshots) and M5 (ARMY) in parallel on the contracts above; then M4 (needs M3
+snapshots) and M6 (needs M3 profiles).
+
+### M1 (done)
 
 First slice (tracer bullet), no polish:
 

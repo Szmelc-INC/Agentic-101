@@ -1,5 +1,5 @@
 {
-  description = "Agentic-101: ctp (Claude teleprompter), claude-budget, statusbar-10k and a Claude Code mod";
+  description = "Agentic-101: agentic (CLI/TUI), ctp (Claude teleprompter), claude-budget, statusbar-10k and a Claude Code mod";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -72,6 +72,29 @@
             mainProgram = "claude-budget";
           };
         };
+        agentic = pkgs.buildGoModule {
+          pname = "agentic";
+          inherit version vendorHash;
+          src = ./.;
+          subPackages = [ "cmd/agentic" ];
+          env.CGO_ENABLED = 0;
+          ldflags = [ "-s" "-w" "-X github.com/Szmelc-INC/Agentic-101/internal/agentic/cli.Version=${version}" ];
+          nativeBuildInputs = [ pkgs.installShellFiles ];
+          postInstall = ''
+            installShellCompletion --cmd agentic \
+              --bash <($out/bin/agentic completion bash) \
+              --zsh <($out/bin/agentic completion zsh) \
+              --fish <($out/bin/agentic completion fish)
+            install -Dm644 docs/ROADMAP.md -t $out/share/doc/agentic
+            install -Dm644 LICENSE $out/share/licenses/agentic/LICENSE
+          '';
+          meta = {
+            description = "One CLI + TUI to find, run and manage agents, providers, sessions and their limits";
+            homepage = "https://github.com/Szmelc-INC/Agentic-101";
+            license = pkgs.lib.licenses.mit;
+            mainProgram = "agentic";
+          };
+        };
         default = ctp;
       });
 
@@ -79,6 +102,10 @@
         default = {
           type = "app";
           program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.ctp}/bin/ctp";
+        };
+        agentic = {
+          type = "app";
+          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.agentic}/bin/agentic";
         };
         claude-budget = {
           type = "app";
