@@ -1,5 +1,5 @@
 {
-  description = "Agentic-101: ctp (Claude teleprompter), statusbar-10k and a Claude Code mod";
+  description = "Agentic-101: ctp (Claude teleprompter), claude-budget, statusbar-10k and a Claude Code mod";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -8,6 +8,9 @@
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       version = "0.1.0";
+      # One module, one vendor tree: both packages share the hash.
+      # Recompute after changing go.mod/go.sum (no nix needed): see docs/claude-budget.md.
+      vendorHash = "sha256-TvLQLKnRx0XiXXXxahkcRc08dufGKqZ7kZ3XxiuSttU=";
     in
     {
       packages = forAll (pkgs: rec {
@@ -15,7 +18,7 @@
           pname = "ctp";
           inherit version;
           src = ./.;
-          vendorHash = "sha256-TvLQLKnRx0XiXXXxahkcRc08dufGKqZ7kZ3XxiuSttU=";
+          inherit vendorHash;
           subPackages = [ "cmd/ctp" ];
           ldflags = [ "-s" "-w" "-X github.com/Szmelc-INC/Agentic-101/internal/cli.Version=${version}" ];
           nativeBuildInputs = [ pkgs.installShellFiles pkgs.makeWrapper ];
@@ -41,6 +44,34 @@
             mainProgram = "ctp";
           };
         };
+        claude-budget = pkgs.buildGoModule {
+          pname = "claude-budget";
+          inherit version vendorHash;
+          src = ./.;
+          subPackages = [ "cmd/claude-budget" ];
+          env.CGO_ENABLED = 0;
+          ldflags = [ "-s" "-w" "-X github.com/Szmelc-INC/Agentic-101/internal/budget/cli.Version=${version}" ];
+          nativeBuildInputs = [ pkgs.installShellFiles ];
+          postInstall = ''
+            installShellCompletion --cmd claude-budget \
+              --bash <($out/bin/claude-budget completion bash) \
+              --zsh <($out/bin/claude-budget completion zsh) \
+              --fish <($out/bin/claude-budget completion fish)
+            install -Dm644 harnesses/claude-code/budget-hook/budget_hook.py -t $out/lib/claude-budget
+            install -Dm644 packaging/systemd/claude-budget-watch.timer -t $out/lib/systemd/user
+            sed "s|%h/.local/bin/claude-budget|$out/bin/claude-budget|" packaging/systemd/claude-budget-watch.service \
+              > claude-budget-watch.service
+            install -Dm644 claude-budget-watch.service -t $out/lib/systemd/user
+            install -Dm644 docs/claude-budget.md -t $out/share/doc/claude-budget
+            install -Dm644 LICENSE $out/share/licenses/claude-budget/LICENSE
+          '';
+          meta = {
+            description = "Claude Code 5h/7d usage budget: live probe, burn projection, alerts and an agent/effort planner";
+            homepage = "https://github.com/Szmelc-INC/Agentic-101";
+            license = pkgs.lib.licenses.mit;
+            mainProgram = "claude-budget";
+          };
+        };
         default = ctp;
       });
 
@@ -48,6 +79,10 @@
         default = {
           type = "app";
           program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.ctp}/bin/ctp";
+        };
+        claude-budget = {
+          type = "app";
+          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.claude-budget}/bin/claude-budget";
         };
       });
 

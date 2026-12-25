@@ -1,0 +1,10 @@
+[Unit]
+Description=claude-budget: Claude usage limit check (alerts)
+Documentation=https://github.com/Szmelc-INC/Agentic-101/blob/main/docs/claude-budget.md
+
+[Service]
+Type=oneshot
+# claude (probe) and notify_cmd are looked up on PATH; user installs live in ~/.local/bin.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/claude-budget watch --no-color
+Nice=10

@@ -27,6 +27,7 @@ Full map: [INDEX.md](INDEX.md).
 | --- | --- | --- |
 | **ctp** | Teleprompter on top: Claude's step-by-step narration in a pinned tmux strip above the session | [`cmd/ctp`](cmd/ctp), [`internal/`](internal) |
 | **teleprompter** | The same idea as a Claude Code mod, drawn inside the CLI above the prompt | [`harnesses/claude-code/plugins/teleprompter`](harnesses/claude-code/plugins/teleprompter) |
+| **claude-budget** | 5h / 7d usage budget: live probe, burn projection, alerts, and a `plan` that sizes agents and effort | [`cmd/claude-budget`](cmd/claude-budget), [`docs/claude-budget.md`](docs/claude-budget.md) |
 | **statusbar-10k** | Status line with 5h / 7d limits, reset times and live countdowns | [`harnesses/claude-code/statusbar`](harnesses/claude-code/statusbar) |
 
 > Formerly **Szajs-4-Claude**. Old links redirect.
