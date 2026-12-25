@@ -247,14 +247,17 @@ func build(parent string, m Manifest, uniq bool, fill func(tmp string) ([]Entry,
 			return Snapshot{}, err
 		}
 		dst := filepath.Join(parent, m.ID)
-		// Mkdir claims the name atomically; rename onto an empty dir then succeeds.
-		if err := os.Mkdir(dst, 0o700); err == nil {
-			if err := os.Rename(tmp, dst); err != nil {
-				os.Remove(dst)
-				return Snapshot{}, err
+		// os.Rename never replaces an existing directory (and the kernel refuses
+		// a non-empty one), so a taken id is never overwritten, even in a race.
+		if _, err := os.Lstat(dst); errors.Is(err, fs.ErrNotExist) {
+			rerr := os.Rename(tmp, dst)
+			if rerr == nil {
+				return Snapshot{Manifest: m, Dir: dst}, nil
 			}
-			return Snapshot{Manifest: m, Dir: dst}, nil
-		} else if !errors.Is(err, fs.ErrExist) {
+			if _, err := os.Lstat(dst); err != nil {
+				return Snapshot{}, rerr
+			}
+		} else if err != nil {
 			return Snapshot{}, err
 		}
 		if !uniq || n > 999 {
