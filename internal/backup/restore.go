@@ -192,7 +192,13 @@ func Restore(id string, o RestoreOptions) (RestoreResult, error) {
 	if r.To == "" {
 		var pre []Scope
 		for _, t := range trees {
-			pre = append(pre, t.scope)
+			// A missing live tree (deleted .sessions/, fresh data dir) has
+			// nothing to undo; backing it up would only fail.
+			if src, err := source(t.scope); err == nil {
+				if _, err := os.Lstat(src); err == nil {
+					pre = append(pre, t.scope)
+				}
+			}
 		}
 		if len(pre) > 0 {
 			pe, err := Run(pre, RunOptions{Label: "pre-restore"})

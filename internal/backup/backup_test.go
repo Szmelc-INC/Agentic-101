@@ -298,6 +298,27 @@ func TestRestoreInPlaceSessions(t *testing.T) {
 	}
 }
 
+func TestRestoreDeletedSessions(t *testing.T) {
+	e := setup(t)
+	ent, err := Run(scopes(t, "sessions:"+e.root), RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(e.root, ".sessions")); err != nil {
+		t.Fatal(err)
+	}
+	r, err := Restore(ent.ID, RestoreOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.PreBackup != "" || r.Changes() != 3 {
+		t.Fatalf("result: %+v", r)
+	}
+	if b, _ := os.ReadFile(filepath.Join(e.root, ".sessions", "20261225-1558-x", "TASKS.md")); string(b) != "| id | task | status |\n" {
+		t.Fatalf("TASKS.md not restored: %q", b)
+	}
+}
+
 type item struct {
 	h    tar.Header
 	body string

@@ -127,8 +127,8 @@ func readArchive(p string, e Entry, fn entryFunc) (Manifest, error) {
 		}
 		defer s.abort()
 		m, err := readTar(s, fn)
-		if ferr := s.finish(); err == nil && ferr != nil {
-			err = ferr
+		if ferr := s.finish(); ferr != nil {
+			err = ferr // wrong passphrase / missing key beats "not a gzip archive"
 		}
 		return m, err
 	}
