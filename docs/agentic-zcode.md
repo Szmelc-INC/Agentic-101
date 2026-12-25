@@ -102,6 +102,12 @@ So a headless run needs one of:
 
 The driver never reads the desktop app's stored credentials.
 
+Account providers (`account:*`, the default `--model`) are a second hurdle (code reading, unverified live): in
+host mode the server's account source starts empty and is filled only when the client pushes it with
+`provider/updateAccountConfig`, which the desktop app does from its login. A headless server therefore likely
+sees no entitled account provider and may reject the default model before it ever asks for headers. An API-key
+provider (`zai-api`, `bigmodel-api`) plus `--api-key-env` is the more plausible headless path.
+
 ## Known gaps
 
 - No live prompt turn has been run yet: the full flow is tested against a fake server built from the extracted
@@ -110,5 +116,9 @@ The driver never reads the desktop app's stored credentials.
   project token or headers instead of a raw key.
 - Model ids come from stored sessions (GLM-5.3, GLM-5.3-Flash, GLM-5.4 on the coding plan); there is no
   model-list call without creating a session.
+- `account:*` providers likely need the desktop app's `provider/updateAccountConfig` push (see Auth); the
+  default `--model` may fail headless. Model ids of the API-key providers are not yet known.
+- `zcode usage <id>` returns all zeros (exit 0) for an unknown session id; it cannot tell "unknown" from
+  "0 tokens".
 - `interaction/requestUserInput` (model questions, MCP elicitation) is refused; the turn continues without it.
 - GLM limits are not yet registered in `agentic army`.
