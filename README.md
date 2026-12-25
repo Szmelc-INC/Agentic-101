@@ -15,7 +15,7 @@ tested on a real daily setup.
 | [`agents/`](agents) | Orchestration patterns: tasks, subagents, budgets, crash-safe session files, a `CLAUDE.md` template |
 | [`providers/`](providers) | Model providers (cloud, free tiers, local): limits, costs, quirks |
 | [`harnesses/`](harnesses) | Agent CLIs and their add-ons, starting with [`claude-code/`](harnesses/claude-code) |
-| [`cmd/`](cmd), [`internal/`](internal) | Go programs (one module): `ctp`, `claude-budget` (coming) |
+| [`cmd/`](cmd), [`internal/`](internal) | Go programs (one module): `ctp`, `claude-budget` |
 | [`scripts/`](scripts) | Small standalone helpers |
 | [`docs/`](docs) | Roadmap and design notes |
 

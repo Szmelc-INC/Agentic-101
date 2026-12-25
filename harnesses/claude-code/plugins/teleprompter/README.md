@@ -117,4 +117,4 @@ claude plugin validate .
 claude plugin test .
 ```
 
-MIT licensed, see [LICENSE](../../LICENSE).
+MIT licensed, see [LICENSE](../../../../LICENSE).
