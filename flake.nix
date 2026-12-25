@@ -7,7 +7,7 @@
     let
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      version = "0.2.0";
+      version = "0.3.0";
       # One module, one vendor tree: both packages share the hash.
       # Recompute after changing go.mod/go.sum (no nix needed): see docs/claude-budget.md.
       vendorHash = "sha256-TvLQLKnRx0XiXXXxahkcRc08dufGKqZ7kZ3XxiuSttU=";
@@ -85,7 +85,11 @@
               --bash <($out/bin/agentic completion bash) \
               --zsh <($out/bin/agentic completion zsh) \
               --fish <($out/bin/agentic completion fish)
-            install -Dm644 docs/ROADMAP.md -t $out/share/doc/agentic
+            install -Dm644 docs/ROADMAP.md docs/agentic-*.md -t $out/share/doc/agentic
+            install -Dm644 packaging/systemd/agentic-backup.timer -t $out/lib/systemd/user
+            sed "s|/usr/bin/agentic|$out/bin/agentic|" packaging/systemd/agentic-backup.service \
+              > agentic-backup.service
+            install -Dm644 agentic-backup.service -t $out/lib/systemd/user
             install -Dm644 LICENSE $out/share/licenses/agentic/LICENSE
           '';
           meta = {
