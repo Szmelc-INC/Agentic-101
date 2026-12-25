@@ -19,6 +19,7 @@ func TestMain(m *testing.M) {
 	os.Setenv("XDG_DATA_HOME", dir)
 	os.Setenv("HOME", dir) // the Profiles tab reads harness config under HOME
 	os.Setenv("PATH", dir) // ... and detects harnesses by binary
+	os.Unsetenv("CENTRALA_ROOT") // the Centrala tab must see the empty temp HOME, not a live workspace root
 	code := m.Run()
 	os.RemoveAll(dir)
 	os.Exit(code)
