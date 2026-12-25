@@ -10,6 +10,7 @@ Reference and planning documents that do not belong to one topic folder.
 | [agentic-backup.md](agentic-backup.md) | `backup run/list/verify/restore/prune/schedule`, encryption |
 | [agentic-army.md](agentic-army.md) | `army`, `provider`: providers, env vars, ledger, queue |
 | [agentic-harnesses.md](agentic-harnesses.md) | Supported harnesses, captured paths, `harness install` |
+| [centrala.md](centrala.md) | `centrala`/`hq`: central session launcher, workspaces, `perm` self-config, plugin |
 | [claude-budget.md](claude-budget.md) | Usage windows and `claude-budget` (sources oauth/probe/snapshots, plan) |
 
 Topic docs live next to their topic: [agents](../agents/README.md), [providers](../providers/README.md),

@@ -24,6 +24,8 @@ type Options struct {
 	Refresh time.Duration // auto refresh interval (<=0 disables)
 	St      ui.Styles
 	NoColor bool
+	// Tab opens on the screen with this title (case-insensitive; "" = first).
+	Tab string
 	// Gather loads a Report; default state.Gather on Root. Tests inject fakes.
 	Gather func(ctx context.Context) state.Report
 	// Now is the clock (default time.Now).
@@ -83,7 +85,13 @@ func New(o Options) Model {
 	sp.Style = o.St.Accent
 	in := textinput.New()
 	in.Prompt = ""
-	return Model{o: o, loading: true, lastReq: o.Now(), screens: buildScreens(Env{St: o.St, NoColor: o.NoColor}), spin: sp, input: in, helpVP: viewport.New(0, 0)}
+	m := Model{o: o, loading: true, lastReq: o.Now(), screens: buildScreens(Env{St: o.St, NoColor: o.NoColor}), spin: sp, input: in, helpVP: viewport.New(0, 0)}
+	for i, s := range m.screens {
+		if o.Tab != "" && strings.EqualFold(s.Title(), o.Tab) {
+			m.active = i
+		}
+	}
+	return m
 }
 
 // Init starts the first load, the spinner and the 1 s clock.

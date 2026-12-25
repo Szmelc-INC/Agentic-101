@@ -9,6 +9,11 @@
       "name": "teleprompter",
       "source": "./harnesses/claude-code/plugins/teleprompter",
       "description": "Pinned teleprompter strip for Claude's step-by-step narration, with a timeline and keys."
+    },
+    {
+      "name": "centrala",
+      "source": "./harnesses/claude-code/plugins/centrala",
+      "description": "Central sessions: mission context at start, /centrala:perm self-config, status and done commands."
     }
   ]
 }

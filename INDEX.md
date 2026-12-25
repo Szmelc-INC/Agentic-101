@@ -12,7 +12,7 @@ Map of Agentic-101, a practical handbook and toolbox for AI agents. Start at [RE
 | [agents/templates/](agents/templates) | `GOALS.md`, `TASKS.md`, `brief.md` ready to copy |
 | [providers/](providers/README.md) | Model sources compared: subscriptions, APIs, free tiers, local, web chats |
 | [harnesses/](harnesses/README.md) | Agent CLIs and what we ship for each |
-| [harnesses/claude-code/](harnesses/claude-code) | Claude Code add-ons: teleprompter mod, statusbar-10k, budget hook |
+| [harnesses/claude-code/](harnesses/claude-code) | Claude Code add-ons: teleprompter mod, centrala plugin, statusbar-10k, budget hook |
 | [docs/](docs/README.md) | Cross-cutting docs |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Spec of the `agentic` CLI + TUI and milestones M1..M6 |
 | [scripts/](scripts/README.md) | Standalone helper scripts |
@@ -21,7 +21,7 @@ Map of Agentic-101, a practical handbook and toolbox for AI agents. Start at [RE
 
 | Path | What |
 |---|---|
-| [cmd/](cmd) | One directory per binary: `ctp` today, `claude-budget` and `agentic` planned |
+| [cmd/](cmd) | One directory per binary: `agentic`, `centrala`, `ctp`, `claude-budget` |
 | [internal/](internal) | Shared Go packages: `cli`, `config`, `tmux`, `transcript`, `tui` |
 | [completions/](completions) | Shell completions (bash, zsh, fish) |
 | [packaging/](packaging) | Distribution packaging (Arch PKGBUILD) |

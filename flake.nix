@@ -1,5 +1,5 @@
 {
-  description = "Agentic-101: agentic (CLI/TUI), ctp (Claude teleprompter), claude-budget, statusbar-10k and a Claude Code mod";
+  description = "Agentic-101: agentic (CLI/TUI), centrala (central session launcher), ctp (Claude teleprompter), claude-budget, statusbar-10k and a Claude Code mod";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -99,6 +99,30 @@
             mainProgram = "agentic";
           };
         };
+        centrala = pkgs.buildGoModule {
+          pname = "centrala";
+          inherit version vendorHash;
+          src = ./.;
+          subPackages = [ "cmd/centrala" ];
+          env.CGO_ENABLED = 0;
+          ldflags = [ "-s" "-w" "-X github.com/Szmelc-INC/Agentic-101/internal/centrala/cli.Version=${version}" ];
+          nativeBuildInputs = [ pkgs.installShellFiles ];
+          postInstall = ''
+            ln -s centrala $out/bin/hq
+            installShellCompletion --cmd centrala \
+              --bash <($out/bin/centrala completion bash) \
+              --zsh <($out/bin/centrala completion zsh) \
+              --fish <($out/bin/centrala completion fish)
+            install -Dm644 docs/centrala.md -t $out/share/doc/centrala
+            install -Dm644 LICENSE $out/share/licenses/centrala/LICENSE
+          '';
+          meta = {
+            description = "Launch central Claude Code sessions: any mission, from anywhere, one workspace each";
+            homepage = "https://github.com/Szmelc-INC/Agentic-101";
+            license = pkgs.lib.licenses.mit;
+            mainProgram = "centrala";
+          };
+        };
         default = ctp;
       });
 
@@ -110,6 +134,10 @@
         agentic = {
           type = "app";
           program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.agentic}/bin/agentic";
+        };
+        centrala = {
+          type = "app";
+          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.centrala}/bin/centrala";
         };
         claude-budget = {
           type = "app";

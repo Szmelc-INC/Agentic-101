@@ -4,7 +4,7 @@ Agent CLIs (the "harness" around a model) and what this repo offers for each. St
 
 | Harness | Vendor | In this repo | Notes |
 |---|---|---|---|
-| Claude Code | Anthropic | [claude-code/](claude-code): `ctp` (teleprompter CLI) and teleprompter mod, [statusbar-10k](claude-code/statusbar), budget hook (`claude-budget`) | Plugins/mods, hooks, sub-agents, worktree isolation, status line command |
+| Claude Code | Anthropic | [claude-code/](claude-code): `ctp` (teleprompter CLI) and teleprompter mod, [centrala plugin](claude-code/plugins/centrala) (`hq` sessions), [statusbar-10k](claude-code/statusbar), budget hook (`claude-budget`) | Plugins/mods, hooks, sub-agents, worktree isolation, status line command |
 | Codex CLI | OpenAI | planned | Headless `exec` mode; large fixed prompt overhead per call; plan allowance |
 | Gemini CLI | Google | planned | Open source; free tier through a Google account or API key |
 | opencode | community | planned | Open source, provider-agnostic TUI/CLI |
