@@ -17,7 +17,7 @@ agentic tui [--refresh 30s]     # bare `agentic` on a terminal (stdin and stdout
 
 Tabs: Status (providers with 5h/7d gauges, tier and max agents, running agents = `doing` tasks with a runner other
 than `main`, with the last line of `logs/<runner>.md`), Sessions (table; `enter` opens the board: tasks, `GOALS.md`,
-last 3 lines of each `logs/*.md`; `esc` back). Profiles (M3), Backups (M4) and ARMY (M5) have their own screens.
+last 3 lines of each `logs/*.md`; `esc` back). Profiles (M3), Backups (M4) and ARMY (M5) have their own screens; Centrala (60) lists [centrala](centrala.md) workspaces: `enter` resumes one in claude (the TUI suspends meanwhile), `d` marks it done. `centrala tui` opens straight on that tab.
 
 ## Adding a tab
 
@@ -29,4 +29,4 @@ func init() { tui.RegisterScreen(30, func() tui.Screen { return &myScreen{} }) }
 placeholder (Profiles 30, Backups 40, ARMY 50) replaces it. Optional interfaces: `Configurable` (gets styles),
 `Filterer` (gets the `/` filter). Screens get `tui.ReportMsg` after every refresh.
 
-The TUI never changes configs; the only file it writes is the ARMY ledger (`$XDG_DATA_HOME/agentic/ledger.json`), like `agentic army status`. Data loads in a `tea.Cmd`, so the UI never blocks on a slow provider.
+The TUI never changes configs; the only files it writes are the ARMY ledger (`$XDG_DATA_HOME/agentic/ledger.json`), like `agentic army status`, and a workspace's `MISSION.md` when you press `d` on the Centrala tab. Data loads in a `tea.Cmd`, so the UI never blocks on a slow provider.

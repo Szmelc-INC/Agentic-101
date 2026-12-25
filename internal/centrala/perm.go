@@ -57,10 +57,11 @@ var Ops = [][2]string{
 }
 
 var (
-	blanket    = map[string]bool{"*": true, "Bash": true, "Bash(*)": true, "Bash(:*)": true, "Bash(**)": true}
-	privRule   = regexp.MustCompile(`^Bash\((env |exec |nohup |command )?(sudo|pkexec|su|doas|bash|sh|zsh|dash|fish|python3?|perl|ruby|node|deno|bun|eval)\b`)
-	envDenied  = regexp.MustCompile(`^(ANTHROPIC_|CLAUDE_CODE_OAUTH|CLAUDE_CONFIG_DIR$|AWS_|GOOGLE_|AZURE_|.*(TOKEN|SECRET|PASSWORD|API_KEY|APIKEY)$)`)
-	setDenied  = map[string]bool{"hooks": true, "apiKeyHelper": true, "awsAuthRefresh": true, "awsCredentialExport": true, "statusLine": true, "forceLoginMethod": true, "forceLoginOrgUUID": true, "permissions": true, "env": true, "disableAllHooks": true}
+	blanket   = map[string]bool{"*": true, "Bash": true, "Bash(*)": true, "Bash(:*)": true, "Bash(**)": true}
+	privRule  = regexp.MustCompile(`^Bash\((env |exec |nohup |command )?(sudo|pkexec|su|doas|bash|sh|zsh|dash|fish|python3?|perl|ruby|node|deno|bun|eval)\b`)
+	envDenied = regexp.MustCompile(`^(ANTHROPIC_|CLAUDE_CODE_OAUTH|CLAUDE_CONFIG_DIR$|AWS_|GOOGLE_|AZURE_|.*(TOKEN|SECRET|PASSWORD|API_KEY|APIKEY)$)`)
+	setDenied = map[string]bool{"hooks": true, "apiKeyHelper": true, "awsAuthRefresh": true, "awsCredentialExport": true, "statusLine": true, "forceLoginMethod": true, "forceLoginOrgUUID": true, "permissions": true, "env": true, "disableAllHooks": true,
+		"sandbox": true, "skipDangerousModePermissionPrompt": true, "disableBypassPermissionsMode": true, "allowManagedHooksOnly": true}
 	systemDirs = []string{"/etc", "/usr", "/boot", "/root", "/proc", "/sys", "/dev", "/var", "/bin", "/sbin", "/lib", "/lib64", "/opt", "/srv"}
 )
 

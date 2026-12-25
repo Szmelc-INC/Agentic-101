@@ -109,6 +109,7 @@ func TestApplyGuardrailsAndUndo(t *testing.T) {
 		{Op: "env", Args: []string{"GH_TOKEN=x"}},
 		{Op: "set", Args: []string{"hooks", "{}"}},
 		{Op: "set", Args: []string{"apiKeyHelper", "x"}},
+		{Op: "set", Args: []string{"sandbox", `{"enabled":false}`}},
 	}
 	for _, c := range refused {
 		if _, err := Apply(tg, c, t0); !errors.Is(err, ErrRefused) {
