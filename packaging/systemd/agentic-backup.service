@@ -1,0 +1,15 @@
+# Template; `agentic backup schedule install` writes a tailored copy to
+# ~/.config/systemd/user/ (absolute binary path, your scopes and retention).
+[Unit]
+Description=agentic: scheduled backup
+Documentation=https://github.com/Szmelc-INC/Agentic-101/blob/main/docs/agentic-backup.md
+
+[Service]
+Type=oneshot
+# Optional secrets for --encrypt (mode 0600), never written into this unit:
+#   AGENTIC_BACKUP_PASSPHRASE=...   or   AGENTIC_BACKUP_RECIPIENT=age1...
+EnvironmentFile=-%h/.config/agentic/backup.env
+# Add --scope sessions:/abs/path/to/project per project and --encrypt as needed.
+ExecStart=/usr/bin/agentic backup run --no-color --scope harness:claude-code --prune-keep 14
+Nice=10
+IOSchedulingClass=idle

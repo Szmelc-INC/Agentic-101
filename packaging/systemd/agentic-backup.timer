@@ -1,0 +1,10 @@
+[Unit]
+Description=agentic: scheduled backup timer
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
