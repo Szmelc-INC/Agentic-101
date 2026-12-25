@@ -25,7 +25,7 @@ Full map: [INDEX.md](INDEX.md).
 
 | | What | Where |
 | --- | --- | --- |
-| **agentic** | One CLI + TUI over agents, providers, sessions and limits (`agentic status`; more in the [roadmap](docs/ROADMAP.md)) | [`cmd/agentic`](cmd/agentic), [`internal/agentic`](internal/agentic) |
+| **agentic** | One CLI + TUI over agents, providers, sessions and limits: `agentic status`, `agentic tui`, `agentic army` (Claude, Ollama, Groq, Gemini, OpenRouter); [roadmap](docs/ROADMAP.md) | [`cmd/agentic`](cmd/agentic), [`internal/agentic`](internal/agentic) |
 | **ctp** | Teleprompter on top: Claude's step-by-step narration in a pinned tmux strip above the session | [`cmd/ctp`](cmd/ctp), [`internal/`](internal) |
 | **teleprompter** | The same idea as a Claude Code mod, drawn inside the CLI above the prompt | [`harnesses/claude-code/plugins/teleprompter`](harnesses/claude-code/plugins/teleprompter) |
 | **claude-budget** | 5h / 7d usage budget: free usage endpoint or live probe, burn projection, alerts, and a `plan` that sizes agents and effort | [`cmd/claude-budget`](cmd/claude-budget), [`docs/claude-budget.md`](docs/claude-budget.md) |

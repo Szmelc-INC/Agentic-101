@@ -11,3 +11,4 @@ __pycache__/
 .DS_Store
 ctp-*.md
 teleprompter-*.md
+.claude/worktrees/
