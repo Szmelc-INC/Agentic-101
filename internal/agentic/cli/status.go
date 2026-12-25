@@ -55,20 +55,28 @@ func RenderStatus(e *Env, r state.Report) string {
 	fmt.Fprintf(&b, "%s %s\n\n", s.Title.Render("agentic"), s.Dim.Render(r.Root))
 	b.WriteString(s.Header.Render("Providers") + "\n")
 	for _, p := range r.Providers {
-		fmt.Fprintf(&b, "  %-8s %s", p.Provider, stateBadge(e, p.State))
+		fmt.Fprintf(&b, "  %-10s %s", p.Provider, stateBadge(e, p.State))
 		if p.Source != "" {
 			fmt.Fprintf(&b, "  %s", s.Dim.Render("source "+p.Source))
 		}
 		b.WriteString("\n")
 		for _, w := range p.Windows {
-			fmt.Fprintf(&b, "           %-3s %s %s  %s\n", w.Name, s.Gauge(w.Used*100, -1, 20), s.Pct(w.Used*100, 101),
+			if w.Used < 0 {
+				note := "not measured"
+				if w.Note != "" {
+					note += ", " + w.Note
+				}
+				fmt.Fprintf(&b, "           %-6s %s\n", w.Name, s.Dim.Render(note))
+				continue
+			}
+			fmt.Fprintf(&b, "           %-6s %s %s  %s\n", w.Name, s.Gauge(w.Used*100, -1, 20), s.Pct(w.Used*100, 101),
 				s.Dim.Render(resetText(w.ResetAt, r.At)))
 		}
 		if p.Summary != "" {
 			fmt.Fprintf(&b, "           %s\n", s.Silver.Render(p.Summary))
 		}
-		if p.Err != "" {
-			fmt.Fprintf(&b, "           %s\n", s.Danger.Render(p.Err))
+		if p.Err != "" && p.Err != p.Summary {
+			fmt.Fprintf(&b, "           %s\n", s.Danger.Render(trunc(p.Err, 160)))
 		}
 	}
 	fmt.Fprintf(&b, "\n%s %s\n", s.Header.Render("Sessions"), s.Dim.Render(fmt.Sprintf("(%d)", len(r.Sessions))))
@@ -150,4 +158,12 @@ func itoa(n int) string {
 		return "-"
 	}
 	return fmt.Sprint(n)
+}
+
+func trunc(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n-1]) + "…"
 }

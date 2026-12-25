@@ -31,6 +31,14 @@ func TestParse(t *testing.T) {
 	}
 }
 
+func TestStatusWord(t *testing.T) {
+	for in, want := range map[string]string{"done (PR #13)": "done", "Blocked: Q-0016": "blocked", " DOING ": "doing", "": "", "todo,later": "todo"} {
+		if got := statusWord(in); got != want {
+			t.Errorf("%q: %q want %q", in, got, want)
+		}
+	}
+}
+
 func TestParseColumnOrder(t *testing.T) {
 	b, _ := Parse(strings.NewReader("| status | ID | task | extra |\n|---|---|---|---|\n| todo | a | x | y |\n"))
 	if len(b.Tasks) != 1 || b.Tasks[0] != (Task{ID: "a", Task: "x", Status: "todo"}) {
