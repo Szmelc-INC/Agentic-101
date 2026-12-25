@@ -1,0 +1,10 @@
+{
+  "name": "centrala",
+  "version": "0.1.0",
+  "description": "Central Claude Code sessions: mission context at session start, and commands/skill for the agent to tune its own session settings via `centrala perm`.",
+  "license": "MIT",
+  "keywords": ["centrala", "workspace", "permissions", "self-config", "launcher"],
+  "author": { "name": "Szmelc-INC" },
+  "homepage": "https://github.com/Szmelc-INC/Agentic-101/blob/main/docs/centrala.md",
+  "repository": "https://github.com/Szmelc-INC/Agentic-101"
+}

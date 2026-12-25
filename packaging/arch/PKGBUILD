@@ -3,14 +3,14 @@ pkgname=agentic-101
 _repo=Agentic-101
 pkgver=0.3.1
 pkgrel=1
-pkgdesc="Agent tooling: agentic CLI/TUI, ctp teleprompter strip, claude-budget usage planner, statusbar-10k status line, teleprompter mod"
+pkgdesc="Agent tooling: agentic CLI/TUI, centrala session launcher, ctp teleprompter strip, claude-budget usage planner, statusbar-10k status line, teleprompter mod"
 arch=('x86_64' 'aarch64')
 url="https://github.com/Szmelc-INC/Agentic-101"
 license=('MIT')
 depends=('glibc' 'python')
 makedepends=('go' 'git')
 optdepends=('tmux: ctp split (strip on top of Claude)')
-provides=('agentic' 'ctp' 'statusbar-10k' 'claude-budget')
+provides=('agentic' 'centrala' 'ctp' 'statusbar-10k' 'claude-budget')
 conflicts=('agentic-101-git' 'szajs-4-claude' 'ctp')
 replaces=('agentic-101-git' 'szajs-4-claude')
 source=("$_repo::git+$url.git")
@@ -42,6 +42,10 @@ build() {
   ./agentic completion zsh > _agentic
   ./agentic completion bash > agentic.bash
   ./agentic completion fish > agentic.fish
+  go build -ldflags "-linkmode=external -X github.com/Szmelc-INC/Agentic-101/internal/centrala/cli.Version=$pkgver" -o centrala ./cmd/centrala
+  ./centrala completion zsh > _centrala
+  ./centrala completion bash > centrala.bash
+  ./centrala completion fish > centrala.fish
 }
 
 check() {
@@ -68,6 +72,12 @@ package() {
   install -Dm644 _agentic "$pkgdir/usr/share/zsh/site-functions/_agentic"
   install -Dm644 agentic.bash "$pkgdir/usr/share/bash-completion/completions/agentic"
   install -Dm644 agentic.fish "$pkgdir/usr/share/fish/vendor_completions.d/agentic.fish"
+  install -Dm755 centrala "$pkgdir/usr/bin/centrala"
+  ln -s centrala "$pkgdir/usr/bin/hq"
+  install -Dm644 _centrala "$pkgdir/usr/share/zsh/site-functions/_centrala"
+  install -Dm644 centrala.bash "$pkgdir/usr/share/bash-completion/completions/centrala"
+  ln -s centrala "$pkgdir/usr/share/bash-completion/completions/hq"
+  install -Dm644 centrala.fish "$pkgdir/usr/share/fish/vendor_completions.d/centrala.fish"
   install -Dm644 packaging/systemd/agentic-backup.{service,timer} -t "$pkgdir/usr/lib/systemd/user"
   install -Dm644 -t "$pkgdir/usr/share/doc/agentic" docs/ROADMAP.md docs/agentic-*.md
   install -Dm644 harnesses/claude-code/budget-hook/budget_hook.py "$pkgdir/usr/lib/claude-budget/budget_hook.py"
@@ -81,6 +91,7 @@ package() {
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
   install -Dm644 harnesses/claude-code/statusbar/README.md "$pkgdir/usr/share/doc/$pkgname/statusbar.md"
   install -Dm644 docs/claude-budget.md "$pkgdir/usr/share/doc/$pkgname/claude-budget.md"
+  install -Dm644 docs/centrala.md "$pkgdir/usr/share/doc/$pkgname/centrala.md"
   install -Dm644 harnesses/claude-code/budget-hook/README.md "$pkgdir/usr/share/doc/$pkgname/budget-hook.md"
   install -Dm644 harnesses/claude-code/plugins/teleprompter/README.md "$pkgdir/usr/share/doc/$pkgname/teleprompter-mod.md"
 }
