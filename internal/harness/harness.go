@@ -30,6 +30,19 @@ type Harness struct {
 	Detect  func(home string) bool
 	Paths   []string // config files/dirs relative to home; dirs end in "/"
 	Exclude []string // extra glob patterns never captured (added to the hard list)
+
+	Bin     string          // executable name on PATH ("" = none)
+	Docs    string          // official documentation URL
+	Install []InstallMethod // official install commands, preferred first
+}
+
+// InstallMethod is one documented way to install a harness. Command is run
+// with `sh -c`; it never contains sudo. Needs names the executable it relies
+// on (checked on PATH), "" when it needs nothing special.
+type InstallMethod struct {
+	ID      string // short name: npm, brew, curl, pip
+	Command string
+	Needs   string
 }
 
 // Home returns the home directory all paths are relative to (tests replace it).
@@ -260,13 +273,14 @@ func (h Harness) Files(home string) ([]File, error) {
 
 func init() {
 	Register(Harness{
-		Name: "claude-code",
-		Detect: func(home string) bool {
-			if fi, err := os.Stat(filepath.Join(home, ".claude")); err == nil && fi.IsDir() {
-				return true
-			}
-			_, err := exec.LookPath("claude")
-			return err == nil
+		Name:   "claude-code",
+		Detect: DetectBy("claude", ".claude"),
+		Bin:    "claude",
+		Docs:   "https://code.claude.com/docs/en/setup",
+		Install: []InstallMethod{
+			{ID: "curl", Command: "curl -fsSL https://claude.ai/install.sh | bash", Needs: "curl"},
+			{ID: "npm", Command: "npm install -g @anthropic-ai/claude-code@latest", Needs: "npm"},
+			{ID: "brew", Command: "brew install --cask claude-code", Needs: "brew"},
 		},
 		Paths: []string{
 			".claude/settings.json",
@@ -281,4 +295,21 @@ func init() {
 			".claude/plugins/known_marketplaces.json",
 		},
 	})
+}
+
+// DetectBy builds a Detect func: true when any of the given paths (relative to
+// home; a directory or a file) exists, or the executable bin is on PATH.
+func DetectBy(bin string, rels ...string) func(home string) bool {
+	return func(home string) bool {
+		for _, r := range rels {
+			if _, err := os.Stat(filepath.Join(home, filepath.FromSlash(r))); err == nil {
+				return true
+			}
+		}
+		if bin == "" {
+			return false
+		}
+		_, err := exec.LookPath(bin)
+		return err == nil
+	}
 }
