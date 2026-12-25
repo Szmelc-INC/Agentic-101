@@ -3,8 +3,11 @@ package cli
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -16,7 +19,7 @@ func testEnv(t *testing.T, src string, out []byte, runErr error) (*env, *int) {
 	t.Helper()
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
-	for _, k := range []string{"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "BP_CACHE_S"} {
+	for _, k := range []string{"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "BP_CACHE_S", "CLAUDE_CONFIG_DIR"} {
 		t.Setenv(k, filepath.Join(dir, strings.ToLower(k)))
 	}
 	t.Setenv("BP_CACHE_S", "")
@@ -58,7 +61,7 @@ func TestStatusProbeOverlay(t *testing.T) {
 func TestStatusAutoFallsBack(t *testing.T) {
 	e, _ := testEnv(t, "auto", nil, errors.New("offline"))
 	st, _, err := e.status(time.Now())
-	if err != nil || st.Source != "snapshots (probe failed)" {
+	if err != nil || st.Source != "snapshots (live sources failed)" {
 		t.Fatalf("fallback: %q %v", st.Source, err)
 	}
 	e, _ = testEnv(t, "probe", nil, errors.New("offline"))
@@ -72,5 +75,31 @@ func TestSnapshotsSourceNeverProbes(t *testing.T) {
 	st, _, _ := e.status(time.Now())
 	if *calls != 0 || st.Source != "snapshots" {
 		t.Errorf("snapshots source probed: calls=%d source=%q", *calls, st.Source)
+	}
+}
+
+func TestAutoPrefersOAuth(t *testing.T) {
+	e, calls := testEnv(t, "auto", fixture(t), nil)
+	body, err := os.ReadFile("../source/testdata/oauth-usage.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(body) }))
+	defer srv.Close()
+	e.usageURL = srv.URL
+	now := time.Unix(1798208000, 0)
+	creds := filepath.Join(os.Getenv("CLAUDE_CONFIG_DIR"), ".credentials.json")
+	_ = os.MkdirAll(filepath.Dir(creds), 0o700)
+	exp := now.Add(time.Hour).UnixMilli()
+	if err := os.WriteFile(creds, []byte(`{"claudeAiOauth":{"accessToken":"t","expiresAt":`+strconv.FormatInt(exp, 10)+`}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st, _, err := e.status(now)
+	if err != nil || st.Source != "oauth" || st.D7 != 20.8 || *calls != 0 {
+		t.Fatalf("oauth: source=%q d7=%v calls=%d err=%v", st.Source, st.D7, *calls, err)
+	}
+	r, err := e.source().Read(context.Background(), now, false)
+	if err != nil || !r.Live() || *calls != 0 {
+		t.Fatalf("plan source: %+v %v calls=%d", r, err, *calls)
 	}
 }

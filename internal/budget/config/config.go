@@ -52,21 +52,23 @@ type Plan struct {
 
 // Config is the whole user config.
 type Config struct {
-	Source      string    `json:"source"`        // auto | probe | snapshots
-	Snapshots   string    `json:"snapshots"`     // snapshots.jsonl written by the hook
-	StateFile   string    `json:"state_file"`    // watch dedupe state
-	ProbeCache  string    `json:"probe_cache"`   // last probe result
-	ProbeCacheS int       `json:"probe_cache_s"` // probe cache lifetime, seconds
-	ClaudeCmd   string    `json:"claude_cmd"`    // claude binary used by the probe
-	NotifyCmd   string    `json:"notify_cmd"`    // external notifier (dc-notify style args)
-	WebhookURL  string    `json:"webhook_url"`   // Discord webhook (or env CLAUDE_BUDGET_WEBHOOK)
-	PingUser    string    `json:"ping_user_id"`  // Discord user id to mention (or env CLAUDE_BUDGET_PING_USER)
-	Thresholds  []float64 `json:"thresholds"`    // 7d alert steps
-	PingFrom    float64   `json:"ping_from"`     // ping at/above this threshold (and on run-out)
-	LeanMargin  float64   `json:"lean_margin"`   // pct pts above the pace line before "lean"
-	H5Lean      float64   `json:"h5_lean"`       // 5h pct that alone means "lean"
-	StaleAfter  string    `json:"stale_after"`   // Go duration, e.g. "20m"
-	Refresh     string    `json:"tui_refresh"`   // TUI reload interval
+	Source      string    `json:"source"`            // auto | oauth | probe | snapshots
+	OAuthCreds  string    `json:"oauth_credentials"` // Claude Code credentials file ("" = default)
+	OAuthCacheS int       `json:"oauth_cache_s"`     // usage-endpoint cache lifetime, seconds
+	Snapshots   string    `json:"snapshots"`         // snapshots.jsonl written by the hook
+	StateFile   string    `json:"state_file"`        // watch dedupe state
+	ProbeCache  string    `json:"probe_cache"`       // last probe result
+	ProbeCacheS int       `json:"probe_cache_s"`     // probe cache lifetime, seconds
+	ClaudeCmd   string    `json:"claude_cmd"`        // claude binary used by the probe
+	NotifyCmd   string    `json:"notify_cmd"`        // external notifier (dc-notify style args)
+	WebhookURL  string    `json:"webhook_url"`       // Discord webhook (or env CLAUDE_BUDGET_WEBHOOK)
+	PingUser    string    `json:"ping_user_id"`      // Discord user id to mention (or env CLAUDE_BUDGET_PING_USER)
+	Thresholds  []float64 `json:"thresholds"`        // 7d alert steps
+	PingFrom    float64   `json:"ping_from"`         // ping at/above this threshold (and on run-out)
+	LeanMargin  float64   `json:"lean_margin"`       // pct pts above the pace line before "lean"
+	H5Lean      float64   `json:"h5_lean"`           // 5h pct that alone means "lean"
+	StaleAfter  string    `json:"stale_after"`       // Go duration, e.g. "20m"
+	Refresh     string    `json:"tui_refresh"`       // TUI reload interval
 	Plan        Plan      `json:"plan"`
 	Colors      Colors    `json:"colors"`
 }
@@ -140,6 +142,7 @@ func Default() Config {
 		StateFile:   filepath.Join(DataDir(), "watch-state.json"),
 		ProbeCache:  filepath.Join(CacheDir(), "probe.json"),
 		ProbeCacheS: 300,
+		OAuthCacheS: 60,
 		ClaudeCmd:   "claude",
 		NotifyCmd:   "dc-notify",
 		Thresholds:  r.Thresholds,
@@ -175,6 +178,7 @@ func Load(path string) (Config, error) {
 		}
 	}
 	c.Snapshots, c.StateFile, c.ProbeCache = expand(c.Snapshots), expand(c.StateFile), expand(c.ProbeCache)
+	c.OAuthCreds = expand(c.OAuthCreds)
 	c.NotifyCmd, c.ClaudeCmd = expand(c.NotifyCmd), expand(c.ClaudeCmd)
 	if v := os.Getenv("CLAUDE_BUDGET_WEBHOOK"); v != "" {
 		c.WebhookURL = v

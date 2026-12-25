@@ -101,7 +101,16 @@ func (p *ProbeSource) Read(ctx context.Context, now time.Time, fresh bool) (calc
 }
 
 func (p *ProbeSource) cached(now time.Time) (calc.Reading, bool) {
-	b, err := os.ReadFile(p.Cache)
+	return readCache(p.Cache, p.TTL, now, "live")
+}
+
+// save writes the cache atomically.
+func (p *ProbeSource) save(r calc.Reading) error { return writeCache(p.Cache, r) }
+
+// readCache returns the cached reading at path when younger than ttl.
+// defSrc fills an empty Src (old cache files).
+func readCache(path string, ttl time.Duration, now time.Time, defSrc string) (calc.Reading, bool) {
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return calc.Reading{}, false
 	}
@@ -110,28 +119,28 @@ func (p *ProbeSource) cached(now time.Time) (calc.Reading, bool) {
 		return calc.Reading{}, false
 	}
 	at := fromFloat(c.T)
-	if now.Sub(at) >= p.TTL || now.Before(at.Add(-time.Minute)) {
+	if now.Sub(at) >= ttl || now.Before(at.Add(-time.Minute)) {
 		return calc.Reading{}, false
 	}
 	src := c.Src
 	if src == "" {
-		src = "live"
+		src = defSrc
 	}
 	return calc.Reading{Src: src, At: at, Cached: true, U5: c.U5, R5: time.Unix(c.R5, 0),
 		U7: c.U7, R7: time.Unix(c.R7, 0)}, true
 }
 
-// save writes the cache atomically (temp file + rename).
-func (p *ProbeSource) save(r calc.Reading) error {
+// writeCache writes r to path atomically (temp file + rename).
+func writeCache(path string, r calc.Reading) error {
 	b, err := json.Marshal(cacheEntry{Src: r.Src, T: float64(r.At.UnixNano()) / 1e9,
 		U5: r.U5, R5: r.R5.Unix(), U7: r.U7, R7: r.R7.Unix()})
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(p.Cache), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(p.Cache), ".probe-*")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".cache-*")
 	if err != nil {
 		return err
 	}
@@ -144,7 +153,7 @@ func (p *ProbeSource) save(r calc.Reading) error {
 		os.Remove(tmp.Name())
 		return err
 	}
-	return os.Rename(tmp.Name(), p.Cache)
+	return os.Rename(tmp.Name(), path)
 }
 
 func fromFloat(s float64) time.Time {

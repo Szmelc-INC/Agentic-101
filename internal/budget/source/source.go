@@ -1,6 +1,12 @@
 // Package source provides the usage readings claude-budget works from.
 //
-// Two sources exist:
+// Three sources exist:
+//   - oauth: GET api.anthropic.com/api/oauth/usage with the Claude Code OAuth
+//     access token from its credentials file. Free (no tokens spent) and
+//     exact. The token is only sent to that endpoint, never printed, logged
+//     or cached, and never refreshed (refreshing would rotate it under
+//     Claude Code). An expired or missing token is an error, so auto falls
+//     through to the probe.
 //   - probe: one tiny live request (`claude -p ok --model haiku ...`) whose
 //     stream-json output carries a rate_limit_event with both windows. It is
 //     the accurate one and is cached for a few minutes.
@@ -8,10 +14,7 @@
 //     moves while a Claude Code UI is open and lags behind (it has been seen
 //     at 8%/0% while the live numbers were 19%/48%).
 //
-// "auto" uses the probe and falls back to snapshots when it fails.
-//
-// There is intentionally NO OAuth/usage-endpoint source: it would need the
-// Claude Code credentials file, which this tool must never read.
+// "auto" tries oauth, then the probe, then snapshots.
 package source
 
 import (
@@ -25,12 +28,13 @@ import (
 // Names of the selectable sources.
 const (
 	Auto      = "auto"
+	OAuth     = "oauth"
 	Probe     = "probe"
 	Snapshots = "snapshots"
 )
 
 // Names lists valid --source values (for flags and completion).
-var Names = []string{Auto, Probe, Snapshots}
+var Names = []string{Auto, OAuth, Probe, Snapshots}
 
 // Source yields the current reading of both windows.
 type Source interface {
