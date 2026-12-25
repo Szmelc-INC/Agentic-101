@@ -230,7 +230,7 @@ func Parse(r io.Reader) (Board, error) {
 			case "deps":
 				t.Deps = c
 			case "status":
-				t.Status = strings.ToLower(c)
+				t.Status = statusWord(c)
 			case "log":
 				t.Log = c
 			}
@@ -240,6 +240,16 @@ func Parse(r io.Reader) (Board, error) {
 		}
 	}
 	return b, sc.Err()
+}
+
+// statusWord is the first word of a status cell, lowercased, so notes after
+// it ("done (PR #13)", "blocked: Q-0016") keep the row counted.
+func statusWord(c string) string {
+	f := strings.FieldsFunc(strings.ToLower(c), func(r rune) bool { return r == ' ' || r == '(' || r == ':' || r == ',' })
+	if len(f) == 0 {
+		return ""
+	}
+	return f[0]
 }
 
 // splitRow splits "| a | b \| c |" into trimmed cells, honoring \| escapes.
