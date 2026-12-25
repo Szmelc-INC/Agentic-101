@@ -1,6 +1,6 @@
 # Roadmap: `agentic`, one CLI + TUI to find, run and manage everything
 
-Status: M1 done (`agentic status`). Go, cobra (CLI), bubbletea + lipgloss (TUI). One root module, binary `cmd/agentic`.
+Status: M1, M2, M5 done (`agentic status`, `agentic tui`, `agentic army`). Go, cobra (CLI), bubbletea + lipgloss (TUI). One root module, binary `cmd/agentic`.
 
 ## Goal
 
@@ -131,8 +131,9 @@ provider 90, tui 100.
 
 ## NEXT
 
-M2 (TUI), M3 (profiles + snapshots) and M5 (ARMY) in parallel on the contracts above; then M4 (needs M3
-snapshots) and M6 (needs M3 profiles).
+Done: M2 TUI ([docs/agentic-tui.md](agentic-tui.md), ARMY tab included), M5 ARMY
+([docs/agentic-army.md](agentic-army.md)). In progress: M3 profiles + snapshots. Then M4 (needs M3 snapshots) and
+M6 (needs M3 profiles).
 
 ### M1 (done)
 

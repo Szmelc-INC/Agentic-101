@@ -134,7 +134,7 @@ func TestTabSwitching(t *testing.T) {
 	if m.active != 4 { // wraps to the last tab
 		t.Fatalf("shift+tab wrap: active=%d", m.active)
 	}
-	want(t, view(m), "Not built yet", "M5")
+	want(t, view(m), "ARMY", "PROVIDER")
 	m = send(t, m, typ("3")...)
 	if m.active != 2 {
 		t.Fatalf("digit: active=%d", m.active)
