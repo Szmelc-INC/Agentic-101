@@ -21,6 +21,16 @@ import (
 
 const activeFile = "active"
 
+// validName is snapshot.ValidName minus names with a meaning of their own
+// ("active" is the marker file; "live" and "latest" are refs).
+func validName(name string) error {
+	switch name {
+	case activeFile, snapshot.Live, snapshot.Latest:
+		return fmt.Errorf("%q is reserved; pick another profile name", name)
+	}
+	return snapshot.ValidName(name)
+}
+
 // Profile is a stored set plus whether it is active.
 type Profile struct {
 	snapshot.Snapshot
@@ -58,7 +68,7 @@ func setActive(h harness.Harness, name string) error {
 // ("latest" ok, optional "snapshot:" prefix) or "profile:<other>". An
 // existing profile is never overwritten.
 func New(h harness.Harness, name, from string) (Profile, error) {
-	if err := snapshot.ValidName(name); err != nil {
+	if err := validName(name); err != nil {
 		return Profile{}, err
 	}
 	d, err := Dir(h)
@@ -126,7 +136,7 @@ func Names(h harness.Harness) []string {
 
 // Show loads profile name of h.
 func Show(h harness.Harness, name string) (Profile, error) {
-	if err := snapshot.ValidName(name); err != nil {
+	if err := validName(name); err != nil {
 		return Profile{}, err
 	}
 	d, err := Dir(h)

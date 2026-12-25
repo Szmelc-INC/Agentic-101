@@ -120,7 +120,7 @@ func Apply(h harness.Harness, src Snapshot, o Options, preLabel, source string) 
 		if err := checkParents(h, home, e.Path); err != nil {
 			return r, fmt.Errorf("conflict: %w; nothing was changed", err)
 		}
-		op, err := planEntry(w)
+		op, why, err := planEntry(w)
 		if err != nil {
 			return r, fmt.Errorf("conflict: %w; nothing was changed", err)
 		}
@@ -129,7 +129,7 @@ func Apply(h harness.Harness, src Snapshot, o Options, preLabel, source string) 
 			continue
 		}
 		writes = append(writes, w)
-		r.Actions = append(r.Actions, Action{Path: e.Path, Op: op})
+		r.Actions = append(r.Actions, Action{Path: e.Path, Op: op, Reason: why})
 	}
 	var deletes []string
 	if o.Exact {
@@ -185,38 +185,43 @@ func Apply(h harness.Harness, src Snapshot, o Options, preLabel, source string) 
 	return r, nil
 }
 
-// planEntry returns "" (unchanged), OpCreate or OpUpdate for one entry.
-func planEntry(w write) (string, error) {
+// planEntry returns "" (unchanged), OpCreate or OpUpdate for one entry,
+// plus a note when the update changes the kind of path (file <-> symlink).
+func planEntry(w write) (string, string, error) {
 	fi, err := os.Lstat(w.abs)
 	if errors.Is(err, fs.ErrNotExist) {
-		return OpCreate, nil
+		return OpCreate, "", nil
 	}
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	switch {
 	case fi.Mode()&fs.ModeSymlink != 0:
-		if w.e.Link != "" {
-			if t, err := os.Readlink(w.abs); err == nil && t == w.e.Link {
-				return "", nil
-			}
+		if w.e.Link == "" {
+			return OpUpdate, "replaces a symlink with a file (target untouched)", nil
 		}
-		return OpUpdate, nil
+		if t, err := os.Readlink(w.abs); err == nil && t == w.e.Link {
+			return "", "", nil
+		}
+		return OpUpdate, "repoints symlink", nil
 	case fi.Mode().IsRegular():
-		if w.e.Link == "" && fi.Mode().Perm() == fs.FileMode(w.e.Mode).Perm() && fi.Size() == w.e.Size {
+		if w.e.Link != "" {
+			return OpUpdate, "replaces a file with a symlink", nil
+		}
+		if fi.Mode().Perm() == fs.FileMode(w.e.Mode).Perm() && fi.Size() == w.e.Size {
 			b, err := os.ReadFile(w.abs)
 			if err != nil {
-				return "", err
+				return "", "", err
 			}
 			if HashBytes(b) == w.e.SHA256 {
-				return "", nil
+				return "", "", nil
 			}
 		}
-		return OpUpdate, nil
+		return OpUpdate, "", nil
 	case fi.IsDir():
-		return "", fmt.Errorf("live %s is a directory", w.e.Path)
+		return "", "", fmt.Errorf("live %s is a directory", w.e.Path)
 	}
-	return "", fmt.Errorf("live %s is not a regular file", w.e.Path)
+	return "", "", fmt.Errorf("live %s is not a regular file", w.e.Path)
 }
 
 // checkParents refuses to write rel through a symlinked or non-directory

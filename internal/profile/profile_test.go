@@ -208,7 +208,7 @@ func TestDeleteActiveRefused(t *testing.T) {
 	if err != nil || len(p.Entries) != 4 || p.Source != "snapshot:"+keep {
 		t.Fatalf("restore deleted profile: %+v %v", p, err)
 	}
-	for _, bad := range []string{"../x", "a/b", ".x", ""} {
+	for _, bad := range []string{"../x", "a/b", ".x", "", "active", "live", "latest"} {
 		if _, err := New(h, bad, ""); err == nil {
 			t.Errorf("New(%q) accepted", bad)
 		}
