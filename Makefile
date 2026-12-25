@@ -1,15 +1,19 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/Szmelc-INC/Agentic-101/internal/cli.Version=$(VERSION)
+BUDGET_LDFLAGS := -s -w -X github.com/Szmelc-INC/Agentic-101/internal/budget/cli.Version=$(VERSION)
 PREFIX  ?= /usr/local
+UNITDIR ?= $(PREFIX)/lib/systemd/user
 
 .PHONY: build test vet fmt completions install clean
 
 build:
 	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/ctp ./cmd/ctp
+	go build -trimpath -ldflags '$(BUDGET_LDFLAGS)' -o bin/claude-budget ./cmd/claude-budget
 
 test: vet
 	go test ./...
 	python3 -I harnesses/claude-code/statusbar/statusbar.py --self-test
+	python3 -I -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" harnesses/claude-code/budget-hook/budget_hook.py
 
 vet:
 	@test -z "$$(gofmt -l .)" || (gofmt -l . && echo "gofmt needed" && exit 1)
@@ -23,6 +27,9 @@ completions: build
 	./bin/ctp completion zsh  > completions/_ctp
 	./bin/ctp completion bash > completions/ctp.bash
 	./bin/ctp completion fish > completions/ctp.fish
+	./bin/claude-budget completion zsh  > completions/_claude-budget
+	./bin/claude-budget completion bash > completions/claude-budget.bash
+	./bin/claude-budget completion fish > completions/claude-budget.fish
 
 install: build completions
 	install -Dm755 bin/ctp $(DESTDIR)$(PREFIX)/bin/ctp
@@ -30,6 +37,15 @@ install: build completions
 	install -Dm644 completions/_ctp $(DESTDIR)$(PREFIX)/share/zsh/site-functions/_ctp
 	install -Dm644 completions/ctp.bash $(DESTDIR)$(PREFIX)/share/bash-completion/completions/ctp
 	install -Dm644 completions/ctp.fish $(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/ctp.fish
+	install -Dm755 bin/claude-budget $(DESTDIR)$(PREFIX)/bin/claude-budget
+	install -Dm644 completions/_claude-budget $(DESTDIR)$(PREFIX)/share/zsh/site-functions/_claude-budget
+	install -Dm644 completions/claude-budget.bash $(DESTDIR)$(PREFIX)/share/bash-completion/completions/claude-budget
+	install -Dm644 completions/claude-budget.fish $(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/claude-budget.fish
+	install -Dm644 harnesses/claude-code/budget-hook/budget_hook.py $(DESTDIR)$(PREFIX)/lib/claude-budget/budget_hook.py
+	install -Dm644 packaging/systemd/claude-budget-watch.timer $(DESTDIR)$(UNITDIR)/claude-budget-watch.timer
+	mkdir -p $(DESTDIR)$(UNITDIR)
+	sed 's|%h/.local/bin/claude-budget|$(PREFIX)/bin/claude-budget|' packaging/systemd/claude-budget-watch.service \
+		> $(DESTDIR)$(UNITDIR)/claude-budget-watch.service
 	mkdir -p $(DESTDIR)$(PREFIX)/share/agentic-101
 	cp -r harnesses/claude-code/plugins $(DESTDIR)$(PREFIX)/share/agentic-101/
 

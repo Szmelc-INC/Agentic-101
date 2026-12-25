@@ -335,6 +335,12 @@ func configCmd(e *env) *cobra.Command {
 		Use:   "config",
 		Short: "Print the effective config as JSON (save it to " + config.Path() + " to edit)",
 		Args:  cobra.NoArgs,
-		RunE:  func(*cobra.Command, []string) error { return printJSON(e.cfg) },
+		RunE: func(*cobra.Command, []string) error {
+			c := e.cfg
+			if c.WebhookURL != "" {
+				c.WebhookURL = "(set, hidden)"
+			}
+			return printJSON(c)
+		},
 	}
 }

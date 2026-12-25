@@ -1,0 +1,8 @@
+[Unit]
+Description=claude-budget: Claude usage limit check (alerts)
+Documentation=https://github.com/Szmelc-INC/Agentic-101/blob/main/docs/claude-budget.md
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/claude-budget watch --no-color
+Nice=10
