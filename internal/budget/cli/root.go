@@ -24,14 +24,15 @@ import (
 var Version = "dev"
 
 type env struct {
-	cfgPath string
-	file    string
-	noColor bool
-	src     string
-	fresh   bool
-	cfg     config.Config
-	st      ui.Styles
-	run     source.Runner // nil = exec (tests inject a fake)
+	cfgPath  string
+	file     string
+	noColor  bool
+	src      string
+	fresh    bool
+	cfg      config.Config
+	st       ui.Styles
+	run      source.Runner // nil = exec (tests inject a fake)
+	usageURL string        // "" = source.UsageURL (tests inject a fake server)
 }
 
 func (e *env) load() error {
@@ -73,32 +74,62 @@ func (e *env) probeTTL() time.Duration {
 	return e.cfg.ProbeTTL()
 }
 
-// source returns the selected Source (auto = probe, then snapshots).
-func (e *env) source() source.Source {
-	snaps := &source.SnapshotSource{Path: e.cfg.Snapshots, Params: e.cfg.Params()}
+// oauth is the zero-token usage-endpoint source built from the config.
+func (e *env) oauth() *source.OAuthSource {
+	ttl := time.Duration(e.cfg.OAuthCacheS) * time.Second
+	return &source.OAuthSource{Creds: e.cfg.OAuthCreds, URL: e.usageURL,
+		Cache: filepath.Join(config.CacheDir(), "oauth.json"), TTL: ttl}
+}
+
+// liveSource is the live part of the chain: oauth, probe, or (auto) oauth
+// then probe. nil for snapshots.
+func (e *env) liveSource() source.Source {
 	switch e.src {
+	case source.Snapshots:
+		return nil
+	case source.OAuth:
+		return e.oauth()
 	case source.Probe:
 		return e.probe()
-	case source.Snapshots:
+	}
+	return &source.Fallback{Primary: e.oauth(), Secondary: e.probe()}
+}
+
+// source returns the selected Source (auto = oauth, probe, then snapshots).
+func (e *env) source() source.Source {
+	snaps := &source.SnapshotSource{Path: e.cfg.Snapshots, Params: e.cfg.Params()}
+	if e.src == source.Snapshots {
 		return snaps
 	}
-	return &source.Fallback{Primary: e.probe(), Secondary: snaps}
+	if e.src != source.Auto {
+		return e.liveSource()
+	}
+	return &source.Fallback{Primary: e.liveSource(), Secondary: snaps}
+}
+
+// srcLabel names where a live reading came from.
+func srcLabel(r calc.Reading) string {
+	if r.Src == source.OAuthSrc {
+		return "oauth"
+	}
+	return "probe"
 }
 
 // live returns the live reading for the overlay (nil when the source is
-// snapshots or the probe failed under auto) and a label for the output.
+// snapshots or every live source failed under auto) and a label.
 func (e *env) live(now time.Time) (*calc.Reading, string, error) {
-	if e.src == source.Snapshots {
+	ls := e.liveSource()
+	if ls == nil {
 		return nil, "snapshots", nil
 	}
-	r, err := e.probe().Read(context.Background(), now, e.fresh)
+	r, err := ls.Read(context.Background(), now, e.fresh)
 	if err != nil {
-		if e.src == source.Probe {
-			return nil, "", fmt.Errorf("probe: %w", err)
+		if e.src != source.Auto {
+			return nil, "", fmt.Errorf("%s: %w", e.src, err)
 		}
-		return nil, "snapshots (probe failed)", nil
+		return nil, "snapshots (live sources failed)", nil
 	}
-	label := "probe"
+	label := srcLabel(r)
 	if r.Cached {
 		label += fmt.Sprintf(" (cached %s ago)", calc.Dur(now.Sub(r.At)))
 	}
@@ -139,9 +170,11 @@ func Execute() int {
 		Long: "claude-budget reads the Claude Code 5-hour and 7-day usage windows and tells you\n" +
 			"how fast they burn, where the weekly one lands at reset, how much you may spend\n" +
 			"per day, and (plan) how many agents at which effort to run right now.\n\n" +
-			"Data sources (--source): probe = one tiny live request (haiku, no tools), cached\n" +
-			"for probe_cache_s seconds; snapshots = the statusline hook's samples (free, but\n" +
-			"they lag and undercount); auto = probe, falling back to snapshots.",
+			"Data sources (--source): oauth = the subscription usage endpoint, read with the\n" +
+			"Claude Code OAuth token (free, exact; cached oauth_cache_s seconds, never refreshed);\n" +
+			"probe = one tiny live request (haiku, no tools), cached probe_cache_s seconds;\n" +
+			"snapshots = the statusline hook's samples (free, but they lag and undercount);\n" +
+			"auto = oauth, then probe, then snapshots.",
 		SilenceUsage:      true,
 		SilenceErrors:     true,
 		Version:           Version,
@@ -151,8 +184,8 @@ func Execute() int {
 	pf.StringVar(&e.cfgPath, "config", "", "config file (default "+config.Path()+")")
 	pf.StringVar(&e.file, "file", "", "snapshots file (default from config)")
 	pf.BoolVar(&e.noColor, "no-color", false, "disable colors (also NO_COLOR)")
-	pf.StringVar(&e.src, "source", "", "data source: auto|probe|snapshots (default from config: auto)")
-	pf.BoolVar(&e.fresh, "fresh", false, "skip the probe cache (one new live request)")
+	pf.StringVar(&e.src, "source", "", "data source: auto|oauth|probe|snapshots (default from config: auto)")
+	pf.BoolVar(&e.fresh, "fresh", false, "skip the live caches (one new oauth/probe request)")
 	_ = root.RegisterFlagCompletionFunc("source", func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
 		return source.Names, cobra.ShellCompDirectiveNoFileComp
 	})

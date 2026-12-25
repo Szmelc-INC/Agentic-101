@@ -14,7 +14,7 @@ claude-budget tui           # live dashboard
 ```
 
 Every command takes `--json` where it prints data, `--no-color` (or
-`NO_COLOR`), `--config FILE` and `--source auto|probe|snapshots`.
+`NO_COLOR`), `--config FILE` and `--source auto|oauth|probe|snapshots`.
 `claude-budget completion zsh|bash|fish` prints completions (installed by the
 packages).
 
@@ -22,21 +22,26 @@ packages).
 
 | `--source` | what | cost | accuracy |
 |---|---|---|---|
+| `oauth` | `GET https://api.anthropic.com/api/oauth/usage` (header `anthropic-beta: oauth-2025-04-20`) with the Claude Code OAuth access token from `$CLAUDE_CONFIG_DIR/.credentials.json` or `~/.claude/.credentials.json` (`oauth_credentials` overrides) | free (no tokens), cached `oauth_cache_s` (60 s) in `~/.cache/claude-budget/oauth.json` | live, exact (`utilization_precise`) |
 | `probe` | one tiny live request: `claude -p ok --model haiku --output-format stream-json --verbose --tools "" --setting-sources "" --no-session-persistence`, run in `~/.cache`; the `rate_limit_event` line carries both windows | one haiku call, cached `probe_cache_s` (300 s) in `~/.cache/claude-budget/probe.json` | live |
 | `snapshots` | samples the statusline hook ([`harnesses/claude-code/budget-hook`](../harnesses/claude-code/budget-hook)) records | free | lags; only moves while a Claude Code UI is open, undercounts other sessions and claude.ai |
-| `auto` (default) | probe, falling back to snapshots when the probe fails | | |
+| `auto` (default) | oauth, then probe, then snapshots | | |
 
-`--fresh` skips the probe cache. The cache is written atomically (temp file +
+`--fresh` skips the oauth and probe caches. The cache is written atomically (temp file +
 rename) and has the same shape as the older `budget-plan` prototype's cache.
 
 `now`, `eco-hint`, `watch` and `tui` use the snapshot history for burn rates
 and the live reading for the current values (rates from snapshots are kept
 only when they describe the same 7-day window). `history` always reads
-snapshots. The output says where the numbers came from (`source probe`,
-`probe (cached 2m ago)`, `snapshots`, `snapshots (probe failed)`).
+snapshots. The output says where the numbers came from (`source oauth`,
+`probe (cached 2m ago)`, `snapshots`, `snapshots (live sources failed)`).
 
-There is deliberately no OAuth/usage-endpoint source: it would need the
-Claude Code credentials file, which this tool never reads.
+The oauth source only reads the access token and sends it only to the usage
+endpoint. It never prints, logs or caches the token (the cache holds the
+percentages), never writes the credentials file and never uses the refresh
+token: refreshing would rotate it under Claude Code. An expired token is an
+error, so `auto` falls through to the probe until Claude Code refreshes it.
+Use `--source probe` (or `"source": "probe"`) to never touch the credentials.
 
 ## plan
 

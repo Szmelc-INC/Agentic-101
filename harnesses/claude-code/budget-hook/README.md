@@ -54,8 +54,9 @@ open is the symptom.
 Snapshots only arrive while a Claude Code UI is open, and they reflect the
 last API response of that session. Usage from other sessions or from claude.ai
 shares the same limits but shows up late, so snapshots lag and undercount.
-That is why `claude-budget` prefers its live probe (`--source auto`, the
-default) and uses snapshots for history and as a fallback.
+That is why `claude-budget` prefers its live sources (`--source auto`, the
+default: the free usage endpoint, then the probe) and uses snapshots for
+history and as a fallback.
 
 Older installs wrote to `~/.local/state/szmelc-budget/snapshots.jsonl`;
 `claude-budget` reads that file while the new one does not exist yet.
