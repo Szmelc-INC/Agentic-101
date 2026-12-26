@@ -55,7 +55,8 @@ Z.ai documents no quota endpoint, so the probe adds up credits with the
 6.9 / 1.7 / 24 (GLM-5.3), 2.3 / 0.56 / 8 (GLM-5.3-Flash, half until 2027-01-31). Outside peak hours (Mon-Fri
 14:00-18:00 UTC+8) everything costs half. Unknown models count as GLM-5.3.
 
-- 5 h window: opens with the first request after the previous one ended. 7 d window: placed by the last weekly-limit
+- 5 h window: opens with the first request after the previous one ended, or with a request served before the reset
+  announced by a 1308 error (the quota was restored early, e.g. by a reset card). 7 d window: placed by the last weekly-limit
   error (1310) in the log, repeated every 7 days (wrong if the plan was bought anew since); with none, the last 7 days
   and no reset time.
 - A limit error (1308 = 5 h, 1310 = weekly) whose reset is still ahead gives state `limited` with a `measured` window,

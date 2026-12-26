@@ -234,10 +234,12 @@ func evaluate(st *provider.Status, rows []row, name string, p plan, now time.Tim
 		if r.Status != "completed" {
 			continue
 		}
-		block5, blockWeek = time.Time{}, time.Time{} // served again: the limit was lifted
-		if !t.Before(end5) {                         // the first request after a window opens the next one
+		// The first request after a window opens the next one. So does one served
+		// before the reset a 5-hour error announced: the quota was restored early.
+		if !t.Before(end5) || t.Before(block5) {
 			start5, end5 = t, t.Add(fiveHours)
 		}
+		block5, blockWeek = time.Time{}, time.Time{} // served again: no longer limited
 	}
 	if !now.Before(end5) {
 		start5, end5 = now, time.Time{} // no open window

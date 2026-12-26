@@ -91,10 +91,15 @@ func TestLimited(t *testing.T) {
 	if st := eval("2026-12-26 13:20:07", cur, lim); st.State != provider.StateOK || st.Windows[0].Used != 0 {
 		t.Errorf("after reset: %s %+v", st.State, st.Windows[0])
 	}
-	// A request served after the error lifts the block; the window from the error stays.
+	// A request served before the announced reset means a restored quota: a new window.
 	st = eval("2026-12-26 11:00:00", cur, lim, req("2026-12-26 10:50:00", "GLM-5.3", 0, 0, 1e6))
-	if w := st.Windows[0]; st.State != provider.StateLean || w.Used != 1 || w.Origin != provider.OriginEstimated || !w.ResetAt.Equal(at("2026-12-26 13:20:07")) {
+	if w := st.Windows[0]; st.State != provider.StateOK || !near(w.Used, 0.6) || w.Origin != provider.OriginEstimated || !w.ResetAt.Equal(at("2026-12-26 15:50:00")) {
 		t.Errorf("lifted: %s %+v", st.State, w)
+	}
+	// Later requests stay in that window.
+	st = eval("2026-12-26 11:00:00", cur, lim, req("2026-12-26 10:50:00", "GLM-5.3", 0, 0, 1e6), req("2026-12-26 10:55:00", "GLM-5.3", 0, 0, 7e5))
+	if w := st.Windows[0]; st.State != provider.StateLean || w.Used != 1 || !w.ResetAt.Equal(at("2026-12-26 15:50:00")) {
+		t.Errorf("after lift: %s %+v", st.State, w)
 	}
 	if st := eval("2026-12-26 11:00:00", cur, fail("2026-12-26 10:00:00", "[1309][expired]")); st.State != provider.StateDown || st.Err == "" {
 		t.Errorf("expired: %+v", st)
