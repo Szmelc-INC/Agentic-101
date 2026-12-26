@@ -14,7 +14,7 @@ import (
 var builtinPrompts embed.FS
 
 // PromptNames are the templates; <prompt_dir>/<name>.md overrides one.
-var PromptNames = []string{"worker", "trickle", RoleCurator, RoleRanker}
+var PromptNames = []string{"worker", "trickle", RoleCurator, RoleRanker, RoleReview}
 
 // PromptData is what a prompt template may use.
 type PromptData struct {

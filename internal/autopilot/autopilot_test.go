@@ -54,6 +54,7 @@ func engine(t *testing.T, p plan.Result, tasks ...Task) (*Engine, *fakeUnits) {
 	t.Helper()
 	cfg := DefaultConfig()
 	cfg.StateDir, cfg.PromptDir = t.TempDir(), t.TempDir()
+	cfg.Limits.RegulateEveryS, cfg.Limits.ReviewEveryS = 0, 0 // bash parity; regulate_test.go turns them on
 	u := &fakeUnits{}
 	e := &Engine{Cfg: cfg, St: State{Dir: cfg.StateDir, Now: time.Now}, Tasks: fakeTasks(tasks), Budget: fakeBudget(p), Units: u, Notify: silent{}}
 	if err := e.St.Init(); err != nil {

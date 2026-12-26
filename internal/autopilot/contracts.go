@@ -78,7 +78,10 @@ const (
 	RoleCurator = "curator" // fills an empty queue
 	RoleRanker  = "ranker"  // scores the queue once per 5h window
 	RoleTrickle = "trickle" // small items only, at the end of a 5h window
+	RoleReview  = "review"  // once a day: audit recent work, plan the next 7 days, fill the queue
 )
 
 // IsRole reports whether id is a Role* and not a task id.
-func IsRole(id string) bool { return id == RoleCurator || id == RoleRanker || id == RoleTrickle }
+func IsRole(id string) bool {
+	return id == RoleCurator || id == RoleRanker || id == RoleTrickle || id == RoleReview
+}

@@ -13,24 +13,28 @@ import (
 
 // Limits are fractions (0..1) of the 5h and 7d windows.
 type Limits struct {
-	Spawn5        float64 `json:"spawn5"`          // no new regular workers; trickle phase starts
-	Eco5          float64 `json:"eco5"`            // trickle phase drops to ECO
-	Hold5         float64 `json:"hold5"`           // workers may only checkpoint and exit
-	Kill5         float64 `json:"kill5"`           // stop every worker
-	Hold7         float64 `json:"hold7"`           // same, 7d window
-	Kill7         float64 `json:"kill7"`           //
-	TrickleHold5  float64 `json:"trickle_hold5"`   // hold5 while only the trickle worker runs
-	TrickleKill5  float64 `json:"trickle_kill5"`   // kill5 while only the trickle worker runs
-	ResumeBelow5  float64 `json:"resume_below5"`   // u5 under this = the 5h window was reset
-	Pause5        float64 `json:"pause5"`          // passed to the budget as BP_PAUSE5
-	B5            float64 `json:"b5"`              // passed to the budget as BP_B5
-	Ratio         float64 `json:"ratio"`           // passed as BP_RATIO; 0 = the budget's own default
-	RatioUntil    string  `json:"ratio_until"`     // YYYY-MM-DD: ratio applies before this day ("" = always)
-	RankWaitMin   int     `json:"rank_wait_min"`   // workers wait at most this long for the ranker
-	CuratorEveryS int     `json:"curator_every_s"` // min seconds between curator runs
-	MaxAttempts   int     `json:"max_attempts"`    // runs without finishing before a task is blocked
-	RuntimeMax    string  `json:"runtime_max"`     // systemd RuntimeMaxSec of a worker
-	Nice          int     `json:"nice"`
+	Spawn5         float64 `json:"spawn5"`           // no new regular workers; trickle phase starts
+	Eco5           float64 `json:"eco5"`             // trickle phase drops to ECO
+	Hold5          float64 `json:"hold5"`            // workers may only checkpoint and exit
+	Kill5          float64 `json:"kill5"`            // stop every worker
+	Hold7          float64 `json:"hold7"`            // same, 7d window
+	Kill7          float64 `json:"kill7"`            //
+	TrickleHold5   float64 `json:"trickle_hold5"`    // hold5 while only the trickle worker runs
+	TrickleKill5   float64 `json:"trickle_kill5"`    // kill5 while only the trickle worker runs
+	ResumeBelow5   float64 `json:"resume_below5"`    // u5 under this = the 5h window was reset
+	Pause5         float64 `json:"pause5"`           // passed to the budget as BP_PAUSE5
+	B5             float64 `json:"b5"`               // passed to the budget as BP_B5
+	Ratio          float64 `json:"ratio"`            // passed as BP_RATIO; 0 = the budget's own default
+	RatioUntil     string  `json:"ratio_until"`      // YYYY-MM-DD: ratio applies before this day ("" = always)
+	RankWaitMin    int     `json:"rank_wait_min"`    // workers wait at most this long for the ranker
+	CuratorEveryS  int     `json:"curator_every_s"`  // min seconds between curator runs
+	RegulateEveryS int     `json:"regulate_every_s"` // pace regulator cadence (0 = off), see regulate.go
+	Land5          float64 `json:"land5"`            // regulator: u5 to land on at the 5h reset
+	Band5          float64 `json:"band5"`            // regulator: dead band around the landing target
+	ReviewEveryS   int     `json:"review_every_s"`   // min seconds between daily review runs (0 = off)
+	MaxAttempts    int     `json:"max_attempts"`     // runs without finishing before a task is blocked
+	RuntimeMax     string  `json:"runtime_max"`      // systemd RuntimeMaxSec of a worker
+	Nice           int     `json:"nice"`
 }
 
 // Models per mode (aliases the launcher understands).
@@ -103,7 +107,7 @@ func DefaultConfig() Config {
 		Models:     Models{High: "opus", Normal: "sonnet", Eco: "haiku"},
 		Limits: Limits{Spawn5: 0.88, Eco5: 0.95, Hold5: 0.97, Kill5: 0.99, Hold7: 0.985, Kill7: 0.993,
 			TrickleHold5: 0.995, TrickleKill5: 0.999, ResumeBelow5: 0.5, Pause5: 0.97, B5: 0.0054,
-			RankWaitMin: 30, CuratorEveryS: 600, MaxAttempts: 4, RuntimeMax: "4h", Nice: 5},
+			RankWaitMin: 30, CuratorEveryS: 600, RegulateEveryS: 1800, Land5: 0.95, Band5: 0.05, ReviewEveryS: 86400, MaxAttempts: 4, RuntimeMax: "4h", Nice: 5},
 		Commands: Commands{Tasks: "sz", Budget: "claude-budget", Launcher: "centrala", Notify: "dc-notify"},
 	}
 }

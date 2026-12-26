@@ -299,7 +299,7 @@ func TestScenarios(t *testing.T) {
 		t.Run(sc.name, func(t *testing.T) {
 			dir, st := sc.sandbox(t, ".local/state/agentic/autopilot")
 			clean(t, dir)
-			sc.runGo(t, dir, DefaultConfig())
+			sc.runGo(t, dir, parityConfig())
 			got := transcript(t, dir, st)
 			for _, w := range sc.want {
 				if !strings.Contains(got, w) {
@@ -352,4 +352,11 @@ func TestLegacyParity(t *testing.T) {
 			}
 		})
 	}
+}
+
+// parityConfig is DefaultConfig without the Go-only regulator and daily review.
+func parityConfig() Config {
+	c := DefaultConfig()
+	c.Limits.RegulateEveryS, c.Limits.ReviewEveryS = 0, 0
+	return c
 }
