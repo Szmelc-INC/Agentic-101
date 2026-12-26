@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -22,10 +23,11 @@ var allowed = map[string][]string{
 	"session/send": {"sessionId", "modelSelection", "modelSelectionBasis", "modelExecution", "inputId", "queryId",
 		"content", "attachments", "browserAmbientContext", "expectedRevision", "expectedProviderRevision",
 		"automationId", "offPeakTaskId", "offPeakRunType", "botDeliveryTarget", "toolDenylist"},
-	"session/usage": {"sessionId"},
-	"session/close": {"sessionId", "expectedPersistence"},
-	"session/stop":  {"sessionId"},
-	"session/list":  {},
+	"session/usage":     {"sessionId"},
+	"session/close":     {"sessionId", "expectedPersistence"},
+	"session/stop":      {"sessionId"},
+	"session/list":      {"limit"},
+	"session/subagents": {"sessionId"},
 }
 
 func badKey(method string, p map[string]json.RawMessage) string {
@@ -128,7 +130,17 @@ func (f *fake) serve() {
 			var input string
 			_ = json.Unmarshal(p["inputId"], &input)
 			go f.turn(fr.ID, sid, input)
+		case "session/subagents":
+			if sid == "sess_none" {
+				f.write(map[string]any{"id": fr.ID, "error": map[string]any{"code": -32004, "message": "Session not found: " + sid}})
+				continue
+			}
+			f.write(map[string]any{"id": fr.ID, "result": map[string]any{"childSessionIds": []any{}}})
 		case "session/usage":
+			if sid == "sess_none" || sid == "sess_empty" {
+				f.write(map[string]any{"id": fr.ID, "result": map[string]any{"sessionId": sid, "totalTokens": 0}})
+				continue
+			}
 			f.write(map[string]any{"id": fr.ID, "result": map[string]any{"sessionId": sid, "totalTokens": 120,
 				"inputTokens": 100, "outputTokens": 20, "modelRequestCount": 1, "inputBaselineBySource": map[string]any{}}})
 		case "session/list":
@@ -326,9 +338,25 @@ func TestListSessions(t *testing.T) {
 	f, c := newFake(t)
 	go c.Serve()
 	go f.serve()
-	l, err := ListSessions(context.Background(), c)
+	l, err := ListSessions(context.Background(), c, 0)
 	if err != nil || len(l) != 1 || l[0].SessionID != "sess_x" || l[0].Workspace.WorkspacePath != "/w" {
 		t.Fatalf("%v %+v", err, l)
+	}
+}
+
+func TestStoredUsage(t *testing.T) {
+	f, c := newFake(t)
+	go c.Serve()
+	go f.serve()
+	ctx := context.Background()
+	if u, err := StoredUsage(ctx, c, "sess_x"); err != nil || u.TotalTokens != 120 || f.called("session/subagents") {
+		t.Fatalf("used session: %+v %v", u, err)
+	}
+	if u, err := StoredUsage(ctx, c, "sess_empty"); err != nil || *u != (Usage{}) {
+		t.Fatalf("unused session: %+v %v", u, err)
+	}
+	if u, err := StoredUsage(ctx, c, "sess_none"); !errors.Is(err, ErrUnknownSession) || u != nil {
+		t.Fatalf("unknown session: %+v %v", u, err)
 	}
 }
 

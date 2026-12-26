@@ -408,6 +408,31 @@ func ReadUsage(ctx context.Context, c *Conn, sessionID string) (*Usage, error) {
 	return w.usage(), nil
 }
 
+// ErrUnknownSession means ZCode has no stored session with the given id.
+var ErrUnknownSession = errors.New("unknown session")
+
+// codeNoSession is the server's "Session not found" error code.
+const codeNoSession = -32004
+
+// StoredUsage is ReadUsage for an id that may not exist: session/usage answers
+// all zeros for an unknown one, so an empty meter is checked with
+// session/subagents, a read-only call that fails for an unknown id. Any other
+// failure of that check is ignored and the zeros are returned.
+func StoredUsage(ctx context.Context, c *Conn, sessionID string) (*Usage, error) {
+	u, err := ReadUsage(ctx, c, sessionID)
+	if err != nil || *u != (Usage{}) {
+		return u, err
+	}
+	var re *RPCError
+	if err := c.Call(ctx, "session/subagents", sessionRef{sessionID}, nil); errors.As(err, &re) && re.Code == codeNoSession {
+		return nil, fmt.Errorf("%w: %s", ErrUnknownSession, sessionID)
+	}
+	return u, nil
+}
+
+// maxSessions asks for "all" sessions: without a limit the server returns 50.
+const maxSessions = 100000
+
 // SessionInfo is one row of session/list.
 type SessionInfo struct {
 	SessionID string `json:"sessionId"`
@@ -422,12 +447,15 @@ type SessionInfo struct {
 	} `json:"workspace"`
 }
 
-// ListSessions calls session/list (read-only).
-func ListSessions(ctx context.Context, c *Conn) ([]SessionInfo, error) {
+// ListSessions calls session/list (read-only) for the newest limit sessions (<= 0 = all).
+func ListSessions(ctx context.Context, c *Conn, limit int) ([]SessionInfo, error) {
+	if limit <= 0 {
+		limit = maxSessions
+	}
 	var out struct {
 		Sessions []SessionInfo `json:"sessions"`
 	}
-	if err := c.Call(ctx, "session/list", struct{}{}, &out); err != nil {
+	if err := c.Call(ctx, "session/list", map[string]int{"limit": limit}, &out); err != nil {
 		return nil, err
 	}
 	return out.Sessions, nil

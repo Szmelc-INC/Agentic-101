@@ -204,6 +204,7 @@ func zcodeUsageCmd(e *Env, bin *string) *cobra.Command {
 	return &cobra.Command{
 		Use:     "usage <session-id>",
 		Short:   "Token meter of a stored ZCode session (session/usage; no model tokens)",
+		Long:    "Prints the token totals of a stored session. Exit 1 when ZCode has no session with that id.",
 		Example: "  agentic zcode usage sess_... --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -212,7 +213,7 @@ func zcodeUsageCmd(e *Env, bin *string) *cobra.Command {
 				ctx, cancel := context.WithTimeout(cmd.Context(), 30*time.Second)
 				defer cancel()
 				var err error
-				u, err = zcode.ReadUsage(ctx, c, args[0])
+				u, err = zcode.StoredUsage(ctx, c, args[0])
 				return err
 			})
 			if err != nil {
@@ -246,7 +247,7 @@ func zcodeSessionsCmd(e *Env, bin *string) *cobra.Command {
 				ctx, cancel := context.WithTimeout(cmd.Context(), 30*time.Second)
 				defer cancel()
 				var err error
-				l, err = zcode.ListSessions(ctx, c)
+				l, err = zcode.ListSessions(ctx, c, limit)
 				return err
 			})
 			if err != nil {

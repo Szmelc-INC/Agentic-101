@@ -131,7 +131,7 @@ func (s Store) Update(sts []provider.Status) (Ledger, error) {
 func measured(ws []provider.Window) []provider.Window {
 	var out []provider.Window
 	for _, w := range ws {
-		if w.Origin == provider.OriginMeasured {
+		if w.Origin == provider.OriginMeasured || w.Origin == provider.OriginEstimated {
 			out = append(out, w)
 		}
 	}
