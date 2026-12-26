@@ -69,6 +69,9 @@ install: build completions
 		> $(DESTDIR)$(UNITDIR)/claude-budget-watch.service
 	sed 's|/usr/bin/agentic|$(PREFIX)/bin/agentic|' packaging/systemd/agentic-backup.service \
 		> $(DESTDIR)$(UNITDIR)/agentic-backup.service
+	install -Dm644 packaging/systemd/agentic-autopilot.timer $(DESTDIR)$(UNITDIR)/agentic-autopilot.timer
+	sed 's|/usr/bin/agentic|$(PREFIX)/bin/agentic|' packaging/systemd/agentic-autopilot.service \
+		> $(DESTDIR)$(UNITDIR)/agentic-autopilot.service
 	mkdir -p $(DESTDIR)$(PREFIX)/share/agentic-101
 	cp -r harnesses/claude-code/plugins $(DESTDIR)$(PREFIX)/share/agentic-101/
 

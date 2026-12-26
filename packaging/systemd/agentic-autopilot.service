@@ -1,0 +1,9 @@
+# One scheduling pass of `agentic autopilot`. Not enabled by default: read
+# docs/agentic-autopilot.md, then `systemctl --user enable --now agentic-autopilot.timer`.
+[Unit]
+Description=agentic: spawn unattended agent workers sized by the budget plan
+Documentation=https://github.com/Szmelc-INC/Agentic-101/blob/main/docs/agentic-autopilot.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/agentic autopilot tick
