@@ -7,6 +7,7 @@ many agents at which effort to run right now.
 ```
 claude-budget now           # 5h/7d %, reset countdowns, burn rates, projection, pace
 claude-budget plan          # MAX|HIGH|NORMAL|SLOW|LEAN|PAUSE, agent cap, effort shift
+claude-budget route [JOB]   # who does a job now: Claude, a szr route, WRAPI, or wait
 claude-budget history -d 3  # aligned table + 7d sparkline (snapshots)
 claude-budget watch         # one alert check (systemd timer)
 claude-budget eco-hint      # one line for scripts/skills: LEAN | OK | UNKNOWN
@@ -95,6 +96,57 @@ BP_SPAWN5 BP_PAUSE5 BP_STOP7`; `BP_CACHE_S` for the probe cache) > config key
 | `b5` | 0.0043 | 5h burn per agent per minute (3 agents measured at about 1.3%/min) |
 | `check_min` | 15 | minutes between agent checkpoints |
 | `spawn5` / `pause5` / `stop7` | 0.80 / 0.89 / 0.90 | cutoffs above |
+
+## route
+
+`route` turns the budget into a hand-off decision. It answers one question
+per kind of job: who does it right now? The answer is Claude itself, a
+[szmelc-router](https://github.com/Szmelc-INC/szmelc-router) route (run through
+the `szr` wrapper, which loads the keys), WRAPI, or nobody until the 5h reset.
+The policy is §3 of `ROUTING.md` (`compute/ROUTING.md` in `~/.important`).
+`route` reads the budget once. The tier and agent cap are the same as `plan`
+(same `BP_*` env and config `plan`). The eco verdict is the same as `eco-hint`.
+
+| level | when | Claude keeps |
+|---|---|---|
+| `full` | plan MAX or HIGH, eco-hint OK | design, code, review, small mechanical parts |
+| `normal` | plan NORMAL, eco-hint OK (or UNKNOWN) | design, decisions, code that matters |
+| `lean` | plan SLOW, or eco-hint LEAN | only decisions and final review |
+| `finish` | plan LEAN (u7 ≥ `stop7`) | finishes lean, no new agents |
+| `pause` | plan PAUSE (u5 ≥ `pause5`) | nothing: checkpoint, resume after the reset |
+
+| job (aliases) | full | normal | lean / finish | pause |
+|---|---|---|---|---|
+| `private` (secret) | `private` | `private` | `private` | `private` |
+| `bulk` (summarise, extract, classify, rewrite) | claude, over 50 items `bulk` | `bulk` | `bulk` | `bulk` |
+| `long` (dump, context) | `long` | `long` | `long` | wait |
+| `reason` (second-opinion) | claude | `reason` | `reason` | wait |
+| `quick` (label, small) | claude, over 50 items `quick` | `quick` | `quick` | wait |
+| `web` (search, research) | wrapi | wrapi | wrapi | wait |
+| `code` (draft, docs) | claude | claude | `reason` drafts, Claude reviews | wait |
+| `decide` (design, review) | claude | claude | claude | wait |
+
+Private data never reaches Claude or WRAPI: `private` is a local-only chain.
+`--items N` sizes bulk and quick jobs. Above 1,000 items the hint says to pack
+many items into one call, or to use `army plan`.
+
+```
+$ claude-budget route summarise --items 300
+bulk · szr exec -m bulk -q -f FILE "…" · full: over ~50 items, bulk work goes to the router
+$ claude-budget route review
+claude · full: design, decisions and final review stay with Claude
+$ claude-budget route long --json | jq -r .cmd
+szr exec -m long -q --timeout 60 --deadline 10m -f FILE "…"
+```
+
+The first word of a one-job line is the target: a szr route (`private`, `bulk`,
+`long`, `reason`, `quick`), `claude`, `wrapi` or `wait`. A script can read it
+with `cut -d' ' -f1`. With no JOB, `route` prints a header line (level, plan tier,
+eco verdict, source) and then one row per job. `--json` prints one object:
+`level tier agents eco eco_reason keeps src` and `resume_at` (at pause), then
+`job runner route cmd why` for one job or `routes` for all of them. When there is no
+budget data at all (no snapshots, no live source), `route` still answers and
+assumes `normal`.
 
 ## The numbers (`now`)
 
