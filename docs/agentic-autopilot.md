@@ -15,7 +15,7 @@ Nothing starts by itself: the timer ships disabled.
 | `Budget` | `claude-budget plan --json` | [claude-budget](claude-budget.md) (this repo) |
 | `Units` | `systemd-run --user`, one transient unit `ap-<id>` per worker | systemd |
 | launcher | `centrala -s SLUG -m MODEL -e EFFORT PROMPT -- -p` | [centrala](centrala.md) (this repo) |
-| `Notifier` | `dc-notify -s LEVEL TITLE -F "k\|v"` | optional, `"notify": ""` turns it off |
+| `Notifier` | `dc-notify -s LEVEL -t TITLE -F "k\|v"` | optional, `"notify": ""` turns it off; failures are logged |
 
 The interfaces are in [contracts.go](../internal/autopilot/contracts.go). A new task source or process manager
 implements one of them; the engine stays the same.
