@@ -107,8 +107,8 @@ func init() {
 	})
 	Register(Harness{
 		Name:   "szmelc-code",
-		Detect: DetectBy("szmelc", ".szmelc"),
-		Bin:    "szmelc",
+		Detect: DetectBy("szmelc-code", ".szmelc"),
+		Bin:    "szmelc-code",
 		Docs:   "https://github.com/Szmelc-INC/szmelc-code",
 		Install: []InstallMethod{
 			{ID: "git", Command: "git clone https://github.com/Szmelc-INC/szmelc-code", Needs: "git"},
