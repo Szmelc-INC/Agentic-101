@@ -70,7 +70,7 @@ type Units interface {
 
 // Notifier sends one message to a human. level: ok, run, warn, fail.
 type Notifier interface {
-	Notify(ctx context.Context, level, title string, fields ...string)
+	Notify(ctx context.Context, level, title string, fields ...string) error
 }
 
 // Role ids: workers that are not tied to one task.

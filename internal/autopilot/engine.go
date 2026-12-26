@@ -47,6 +47,14 @@ func (e *Engine) MaxWorkers() int {
 	return int(e.St.Int("max", int64(e.Cfg.MaxWorkers)))
 }
 
+// notify tells the human. A chat outage must not stop the scheduler, but it
+// must not go unnoticed either: failures land in the log.
+func (e *Engine) notify(ctx context.Context, level, title string, fields ...string) {
+	if err := e.Notify.Notify(ctx, level, title, fields...); err != nil {
+		e.St.Log("notify FAILED (%s): %v", title, err)
+	}
+}
+
 func unitOf(id string) string { return "ap-" + strings.ToLower(id) }
 
 // idOf is the inverse of unitOf for a full unit name.
@@ -105,7 +113,7 @@ func (e *Engine) guard(ctx context.Context, p plan.Result, running []string) boo
 	}
 	_ = e.St.Remove("hold", "trickle-off")
 	e.St.Log("RESUME u5=%s u7=%s (5h reset)", u5, u7)
-	e.Notify.Notify(ctx, "run", "autopilot resumed after 5h reset", "u7|"+u7)
+	e.notify(ctx, "run", "autopilot resumed after 5h reset", "u7|"+u7)
 	return true
 }
 
@@ -221,7 +229,7 @@ func (e *Engine) Tick(ctx context.Context) error {
 	if until := e.St.Int("until", 0); until > 0 && now.Unix() >= until {
 		e.St.Log("until reached → disabling timer")
 		err := e.Units.Disable(ctx)
-		e.Notify.Notify(ctx, "ok", "autopilot off: 7d window done", "log|"+e.St.LogPath())
+		e.notify(ctx, "ok", "autopilot off: 7d window done", "log|"+e.St.LogPath())
 		return err
 	}
 	if e.St.Has("stopped") {
@@ -356,7 +364,7 @@ func (e *Engine) Ended(ctx context.Context, id, result string) error {
 		if n >= 2 {
 			_ = e.St.Touch("stopped")
 			e.St.Log("2 fast failures → stopped")
-			e.Notify.Notify(ctx, "fail", "autopilot stopped: workers die in <5 min", "last|"+id, "logs|journalctl --user -u 'ap-*'")
+			e.notify(ctx, "fail", "autopilot stopped: workers die in <5 min", "last|"+id, "logs|journalctl --user -u 'ap-*'")
 			return nil
 		}
 	default:

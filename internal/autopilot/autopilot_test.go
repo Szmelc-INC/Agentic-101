@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -45,9 +46,9 @@ type fakeBudget plan.Result
 
 func (f fakeBudget) Plan(context.Context, bool) (plan.Result, error) { return plan.Result(f), nil }
 
-type silent struct{}
+type silent struct{ err error }
 
-func (silent) Notify(context.Context, string, string, ...string) {}
+func (s silent) Notify(context.Context, string, string, ...string) error { return s.err }
 
 func engine(t *testing.T, p plan.Result, tasks ...Task) (*Engine, *fakeUnits) {
 	t.Helper()
@@ -255,5 +256,18 @@ func TestSpawnKeepsDollarsLiteral(t *testing.T) {
 	argv, err := Systemd{Cfg: DefaultConfig(), Now: time.Now}.spawnArgs(Job{ID: "T-0001", Unit: "ap-t-0001", Prompt: "costs $HOME"})
 	if err != nil || !slices.Contains(argv, "costs $$HOME") || !slices.Contains(argv, "ExecStopPost="+dir+"/agentic autopilot ended T-0001") {
 		t.Fatalf("%v %q", err, argv)
+	}
+}
+
+func TestNotifyFailureIsLogged(t *testing.T) {
+	e, _ := engine(t, plan.Result{})
+	e.Notify = silent{errors.New("webhook down")}
+	_ = e.St.Put("fastfail", 1)
+	_ = e.St.Put("runs/T-0001.start", time.Now().Unix())
+	if err := e.Ended(context.Background(), "T-0001", "exit-code"); err != nil {
+		t.Fatal(err)
+	}
+	if l := strings.Join(e.St.Tail(5), "\n"); !e.St.Has("stopped") || !strings.Contains(l, "notify FAILED (autopilot stopped") {
+		t.Fatalf("log:\n%s", l)
 	}
 }

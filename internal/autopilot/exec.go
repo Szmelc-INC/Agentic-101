@@ -183,20 +183,20 @@ func (s Systemd) spawnArgs(j Job) ([]string, error) {
 }
 
 // CmdNotifier is the Notifier over a dc-notify-compatible command:
-// CMD -s LEVEL TITLE -F "key|value"…
+// CMD -s LEVEL -t TITLE -F "key|value"…
 type CmdNotifier struct{ Cmd string }
 
-// Notify implements Notifier; failures are ignored on purpose (a chat outage
-// must not stop the scheduler).
-func (n CmdNotifier) Notify(ctx context.Context, level, title string, fields ...string) {
+// Notify implements Notifier.
+func (n CmdNotifier) Notify(ctx context.Context, level, title string, fields ...string) error {
 	if n.Cmd == "" {
-		return
+		return nil
 	}
-	args := []string{"-s", level, title}
+	args := []string{"-s", level, "-t", title}
 	for _, f := range fields {
 		args = append(args, "-F", f)
 	}
-	_, _ = run(ctx, nil, n.Cmd, args...)
+	_, err := run(ctx, nil, n.Cmd, args...)
+	return err
 }
 
 // UsePath exports cfg.Path as $PATH of this process, so timer runs and shell
@@ -259,6 +259,7 @@ func (d dryUnits) Disable(context.Context) error {
 
 type dryNotify struct{ w io.Writer }
 
-func (d dryNotify) Notify(_ context.Context, level, title string, fields ...string) {
+func (d dryNotify) Notify(_ context.Context, level, title string, fields ...string) error {
 	fmt.Fprintf(d.w, "notify  [%s] %s %s\n", level, title, strings.Join(fields, " "))
+	return nil
 }

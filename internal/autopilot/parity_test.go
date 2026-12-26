@@ -121,7 +121,7 @@ var scenarios = []scenario{
 			question("Q-0001", "answered"), question("Q-0002", "answered"), question("Q-0003", "open")},
 		want: []string{"set T-0001 status=todo deps=T-0007 "}, not: []string{"set T-0002"}},
 	{name: "stopped", plan: at("HIGH", 2, 0.1, 0.5), tasks: someTasks, state: ranked("stopped", ""), not: []string{"systemd-run"}},
-	{name: "until reached", plan: at("HIGH", 2, 0.1, 0.5), tasks: someTasks, state: ranked("until", "@-5"), want: []string{"disable --now", "autopilot off"}, not: []string{"systemd-run"}},
+	{name: "until reached", plan: at("HIGH", 2, 0.1, 0.5), tasks: someTasks, state: ranked("until", "@-5"), want: []string{"disable --now", "dc-notify -s ok -t autopilot off"}, not: []string{"systemd-run"}},
 	{name: "until ahead", plan: at("HIGH", 1, 0.1, 0.5), tasks: someTasks, state: ranked("until", "@500"), want: []string{"systemd-run"}},
 	{name: "no plan", noPlan: true, tasks: someTasks, state: ranked(), want: []string{"plan failed"}, not: []string{"systemd-run"}},
 	{name: "drain", plan: at("HIGH", 0, 0.9, 0.5), tasks: someTasks, running: []string{"T-0001"}, state: ranked(), want: []string{"phase=drain"}, not: []string{"systemd-run"}},
@@ -137,7 +137,7 @@ var scenarios = []scenario{
 	{name: "kill", plan: at("PAUSE", 0, 0.99, 0.5), tasks: someTasks, running: []string{"T-0001", "T-0002"}, state: ranked(), want: []string{"KILL", "stop --no-block ap-t-0001.service ap-t-0002.service"}},
 	{name: "kill 7d, none running", plan: at("LEAN", 0, 0.2, 0.995), tasks: someTasks, state: ranked(), want: []string{"file hold"}, not: []string{"KILL", "systemd-run"}},
 	{name: "hold, same window", plan: at("HIGH", 2, 0.6, 0.5), tasks: someTasks, state: ranked("hold", ""), want: []string{"file hold"}, not: []string{"systemd-run"}},
-	{name: "resume", plan: at("HIGH", 2, 0.02, 0.5), tasks: someTasks, state: ranked("hold", "", "trickle-off", ""), want: []string{"RESUME", "autopilot resumed", "systemd-run"}, not: []string{"file hold", "file trickle-off"}},
+	{name: "resume", plan: at("HIGH", 2, 0.02, 0.5), tasks: someTasks, state: ranked("hold", "", "trickle-off", ""), want: []string{"RESUME", "-t autopilot resumed", "systemd-run"}, not: []string{"file hold", "file trickle-off"}},
 	{name: "ranker, new window", plan: at("MAX", 8, 0.02, 0.5), tasks: someTasks, state: map[string]string{"rank.for": "@-9000"}, want: []string{"--unit=ap-ranker", "-m sonnet", "-e medium", "ranker first"}, not: []string{"ap-t-"}},
 	{name: "ranker, first run", plan: at("MAX", 8, 0.02, 0.5), tasks: someTasks, want: []string{"--unit=ap-ranker"}},
 	{name: "ranker, window not open", plan: plan.Result{Tier: "MAX", Agents: 8, U7: 0.5, M5: 300, Src: "live-oauth"}, tasks: someTasks, want: []string{"reset not started", "--unit=ap-ranker", "pending"}},
@@ -152,7 +152,7 @@ var scenarios = []scenario{
 	{name: "ended ok", ended: []string{"T-0001", "success"}, state: ranked("runs/T-0001.start", "@-60", "fastfail", "1"), want: []string{"start --no-block", "file fastfail 0", "file runs/T-0001 1"}},
 	{name: "ended long failure", ended: []string{"T-0001", "timeout"}, state: ranked("runs/T-0001.start", "@-900", "runs/T-0001", "2"), want: []string{"file runs/T-0001 3"}},
 	{name: "ended fast failure", ended: []string{"T-0001", "exit-code"}, state: ranked("runs/T-0001.start", "@-60"), want: []string{"fast failure 1", "start --no-block"}},
-	{name: "ended second fast failure", ended: []string{"T-0001", "exit-code"}, state: ranked("runs/T-0001.start", "@-60", "fastfail", "1"), want: []string{"file stopped", "autopilot stopped"}, not: []string{"start --no-block"}},
+	{name: "ended second fast failure", ended: []string{"T-0001", "exit-code"}, state: ranked("runs/T-0001.start", "@-60", "fastfail", "1"), want: []string{"file stopped", "-t autopilot stopped"}, not: []string{"start --no-block"}},
 	{name: "ended in hold", ended: []string{"T-0001", "exit-code"}, state: ranked("hold", "", "runs/T-0001.start", "@-60"), want: []string{"not counted"}, not: []string{"start --no-block"}},
 }
 
