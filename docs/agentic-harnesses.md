@@ -80,6 +80,19 @@ key patterns. Keep keys in the environment or the tool's own auth file.
 - Install: `python -m pip install aider-install && aider-install`; `curl -LsSf https://aider.chat/install.sh | sh`.
 - Source: <https://aider.chat/docs/install.html>, <https://aider.chat/docs/config/aider_conf.html>.
 
+## szmelc-code (Szmelc INC)
+
+- Captured: `~/.szmelc/profiles/` — each profile's `settings.json`, `profile.json`, `models-store.json`,
+  `mcp.json`, `skills/`, `themes/`, `commands/` (the per-profile agent config).
+- Never: `auth.json`, `secrets.env`, `auth-store.json` (the dispatcher's 0600 key store), `sessions/`,
+  `cache/`, plus the shared lists.
+- Detected: `~/.szmelc` exists, or `szmelc` on PATH. Note the name overlap: Szmelc Core's manager binary is
+  also called `szmelc`; either way the `.szmelc` data directory is what proves this harness.
+- Install: `git clone https://github.com/Szmelc-INC/szmelc-code`, then in the checkout
+  `npm install --ignore-scripts && npm run hydrate:model-data && bun install --cwd cc-engine` and put
+  `bin/szmelc` on PATH.
+- Source: <https://github.com/Szmelc-INC/szmelc-code> (README, profiles guide).
+
 ## Not included
 
 - Grok CLI (xAI "Grok Build"): no official documentation of a user config file or directory was found, only

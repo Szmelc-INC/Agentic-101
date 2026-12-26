@@ -105,4 +105,21 @@ func init() {
 		},
 		Exclude: excl(authExclude, []string{".aider*history*", ".aider.tags.cache*"}),
 	})
+	Register(Harness{
+		Name:   "szmelc-code",
+		Detect: DetectBy("szmelc", ".szmelc"),
+		Bin:    "szmelc",
+		Docs:   "https://github.com/Szmelc-INC/szmelc-code",
+		Install: []InstallMethod{
+			{ID: "git", Command: "git clone https://github.com/Szmelc-INC/szmelc-code", Needs: "git"},
+			{ID: "deps", Command: "cd szmelc-code && npm install --ignore-scripts && npm run hydrate:model-data && bun install --cwd cc-engine", Needs: "bun"},
+		},
+		// A profile is a whole agent directory (settings, models, skills,
+		// themes, sessions, credentials): only the config parts are
+		// captured, the volatile and credential ones are excluded by name.
+		Paths: []string{
+			".szmelc/profiles/",
+		},
+		Exclude: excl(authExclude, volatileExclude, []string{"sessions", "cache", "secrets.env", "auth-store.json"}),
+	})
 }

@@ -8,7 +8,7 @@ import (
 )
 
 func TestBuiltinRegistered(t *testing.T) {
-	want := []string{"aider", "claude-code", "codex", "gemini-cli", "opencode"}
+	want := []string{"aider", "claude-code", "codex", "gemini-cli", "opencode", "szmelc-code"}
 	got := Names()
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("Names()=%v, want %v", got, want)
@@ -28,10 +28,11 @@ func TestBuiltinRegistered(t *testing.T) {
 
 func TestBuiltinPaths(t *testing.T) {
 	tests := map[string][]string{
-		"codex":      {".codex/config.toml", ".codex/AGENTS.md", ".codex/prompts/", ".codex/skills/", ".codex/rules/"},
-		"gemini-cli": {".gemini/settings.json", ".gemini/GEMINI.md", ".gemini/commands/", ".gemini/extensions/"},
-		"opencode":   {".config/opencode/opencode.json", ".config/opencode/opencode.jsonc", ".config/opencode/AGENTS.md", ".config/opencode/agents/", ".config/opencode/commands/"},
-		"aider":      {".aider.conf.yml", ".aider.model.settings.yml", ".aider.model.metadata.json"},
+		"codex":       {".codex/config.toml", ".codex/AGENTS.md", ".codex/prompts/", ".codex/skills/", ".codex/rules/"},
+		"gemini-cli":  {".gemini/settings.json", ".gemini/GEMINI.md", ".gemini/commands/", ".gemini/extensions/"},
+		"opencode":    {".config/opencode/opencode.json", ".config/opencode/opencode.jsonc", ".config/opencode/AGENTS.md", ".config/opencode/agents/", ".config/opencode/commands/"},
+		"aider":       {".aider.conf.yml", ".aider.model.settings.yml", ".aider.model.metadata.json"},
+		"szmelc-code": {".szmelc/profiles/"},
 	}
 	for name, paths := range tests {
 		h, err := Get(name)
@@ -56,10 +57,11 @@ func TestBuiltinPaths(t *testing.T) {
 // secretFiles are credential/history/volatile names per harness, planted both
 // at the top of a listed root and nested inside it.
 var secretFiles = map[string][]string{
-	"codex":      {"auth.json", "history.jsonl", "sessions/2026/x.jsonl", "log/codex-tui.log", ".system/skill/SKILL.md", "installation_id"},
-	"gemini-cli": {"oauth_creds.json", "google_accounts.json", "tmp/h/checkpoints/x.json", "mcp-oauth-tokens.json", "installation_id"},
-	"opencode":   {"auth.json", "mcp-auth.json", "kv.json", "node_modules/x/index.js"},
-	"aider":      {".aider.chat.history.md", ".aider.input.history", ".aider.llm.history", ".aider.tags.cache.v4"},
+	"codex":       {"auth.json", "history.jsonl", "sessions/2026/x.jsonl", "log/codex-tui.log", ".system/skill/SKILL.md", "installation_id"},
+	"gemini-cli":  {"oauth_creds.json", "google_accounts.json", "tmp/h/checkpoints/x.json", "mcp-oauth-tokens.json", "installation_id"},
+	"opencode":    {"auth.json", "mcp-auth.json", "kv.json", "node_modules/x/index.js"},
+	"aider":       {".aider.chat.history.md", ".aider.input.history", ".aider.llm.history", ".aider.tags.cache.v4"},
+	"szmelc-code": {"auth.json", "secrets.env", "auth-store.json", "sessions/2026/x.jsonl", "cache/t/c", "history.jsonl"},
 }
 
 func TestBuiltinNeverCapturesAuth(t *testing.T) {
@@ -136,6 +138,7 @@ func TestBuiltinDetect(t *testing.T) {
 		{"opencode", func(h, _ string) { os.MkdirAll(filepath.Join(h, ".config", "opencode"), 0o755) }},
 		{"aider", func(h, _ string) { os.WriteFile(filepath.Join(h, ".aider.conf.yml"), []byte("x"), 0o644) }},
 		{"claude-code", func(h, _ string) { os.MkdirAll(filepath.Join(h, ".claude"), 0o755) }},
+		{"szmelc-code", func(h, _ string) { os.MkdirAll(filepath.Join(h, ".szmelc", "profiles"), 0o755) }},
 	}
 	for _, c := range cases {
 		h, _ := Get(c.name)
