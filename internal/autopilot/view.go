@@ -85,10 +85,8 @@ func (e *Engine) Look(ctx context.Context, logLines int) View {
 		title[t.ID] = t.Title
 	}
 	busy := map[string]bool{}
-	for _, u := range running {
-		w := Worker{ID: idOf(u), Unit: u, Run: e.St.Int("runs/"+idOf(u), 0) + 1, Effort: e.St.Get("runs/" + idOf(u) + ".eff")}
+	for _, w := range e.workers(running) {
 		w.Title = title[w.ID]
-		w.Minutes = int(now.Unix()-e.St.Int("runs/"+w.ID+".start", now.Unix())) / 60
 		if !IsRole(w.ID) {
 			w.LastLog = strings.TrimSpace(e.Tasks.LastLog(ctx, w.ID))
 		}
@@ -101,4 +99,18 @@ func (e *Engine) Look(ctx context.Context, logLines int) View {
 		}
 	}
 	return v
+}
+
+// Workers lists the running workers, without titles and log lines.
+func (e *Engine) Workers(ctx context.Context) []Worker { return e.workers(e.Units.Running(ctx)) }
+
+func (e *Engine) workers(running []string) []Worker {
+	now := e.St.Now().Unix()
+	var out []Worker
+	for _, u := range running {
+		id := idOf(u)
+		out = append(out, Worker{ID: id, Unit: u, Run: e.St.Int("runs/"+id, 0) + 1, Effort: e.St.Get("runs/" + id + ".eff"),
+			Minutes: int(now-e.St.Int("runs/"+id+".start", now)) / 60})
+	}
+	return out
 }

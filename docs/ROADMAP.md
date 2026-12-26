@@ -18,6 +18,7 @@ agentic
   backup   run|list|restore|schedule|prune        scheduled, encrypted-optional, retention
   profile  list|show|new|use|diff|delete <name>   named bundle: config + rules + plugins per harness
   army     status|watch|limits|queue|health       central dashboard over all providers and agents
+  autopilot status|tick|rank|mode|max|…          unattended workers over a task queue (docs/agentic-autopilot.md)
   harness  list|detect|install <name>
   provider list|probe|limits <name>
   zcode    run|usage|sessions          headless ZCode app-server driver (docs/agentic-zcode.md)
@@ -125,9 +126,10 @@ New work plugs in here without touching callers.
 | `state.Report` / `state.Gather(ctx, Options)` | [internal/agentic/state](../internal/agentic/state/state.go) | CLI and TUI render a Report; they never read sources directly |
 | `session.Session`, `Task`, `Parse`, `List`, `Load`, `Root` | [internal/session](../internal/session/session.go) | read-only view of `.sessions/` |
 | `cli.Register(order, func(*Env) *cobra.Command)`, `cli.Env`, `cli.DefaultCmd` | [internal/agentic/cli](../internal/agentic/cli/root.go) | one file per command group, self-registering; the TUI sets `DefaultCmd` |
+| `autopilot.TaskSource`, `Budget`, `Units`, `Notifier` | [internal/autopilot](../internal/autopilot/contracts.go) | new task source or process manager = one implementation; the engine never calls programs itself |
 | Styles, gauges, tables, colored help | [internal/budget/ui](../internal/budget/ui) | reuse; palette from `config.Default().Colors` |
 
-Register orders: status 10, config 20, snapshot 30, session 40, backup 50, profile 60, army 70, harness 80,
+Register orders: status 10, config 20, snapshot 30, session 40, backup 50, profile 60, army 70, autopilot 75, harness 80,
 provider 90, zcode 95, tui 100.
 
 ## NEXT

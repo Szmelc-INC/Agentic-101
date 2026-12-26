@@ -25,7 +25,7 @@ Full map: [INDEX.md](INDEX.md).
 
 | | What | Where |
 | --- | --- | --- |
-| **agentic** | One CLI + TUI over agents, providers, sessions and limits: `status`, `tui`, `army` (Claude, Ollama, Groq, Gemini, OpenRouter, Z.ai GLM), `profile`/`snapshot`/`config` per harness (Claude Code, Codex, Gemini CLI, opencode, Aider), `backup`, `zcode` (headless ZCode/GLM driver); [docs](docs/README.md) | [`cmd/agentic`](cmd/agentic), [`internal/agentic`](internal/agentic) |
+| **agentic** | One CLI + TUI over agents, providers, sessions and limits: `status`, `tui`, `army` (Claude, Ollama, Groq, Gemini, OpenRouter, Z.ai GLM), `profile`/`snapshot`/`config` per harness (Claude Code, Codex, Gemini CLI, opencode, Aider), `backup`, `autopilot` (unattended workers sized by the budget), `zcode` (headless ZCode/GLM driver); [docs](docs/README.md) | [`cmd/agentic`](cmd/agentic), [`internal/agentic`](internal/agentic) |
 | **ctp** | Teleprompter on top: Claude's step-by-step narration in a pinned tmux strip above the session | [`cmd/ctp`](cmd/ctp), [`internal/`](internal) |
 | **teleprompter** | The same idea as a Claude Code mod, drawn inside the CLI above the prompt | [`harnesses/claude-code/plugins/teleprompter`](harnesses/claude-code/plugins/teleprompter) |
 | **centrala** (`hq`) | Central Claude Code sessions: any mission from anywhere, one workspace each, sticky `cd`, alias-free shell, and `centrala perm` for the agent to tune its own session (live, logged, undoable, guardrailed); plugin with mission context + `/centrala:perm` | [`cmd/centrala`](cmd/centrala), [`docs/centrala.md`](docs/centrala.md) |

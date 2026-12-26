@@ -6,7 +6,9 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -60,7 +62,7 @@ var commands []entry
 
 // Register adds a subcommand factory. order sorts help output (status 10,
 // config 20, snapshot 30, session 40, backup 50, profile 60, army 70,
-// harness 80, provider 90, zcode 95, tui 100).
+// autopilot 75, harness 80, provider 90, zcode 95, tui 100).
 func Register(order int, f func(*Env) *cobra.Command) {
 	commands = append(commands, entry{order, f})
 }
@@ -109,11 +111,37 @@ func NewRoot(out, errw io.Writer) *cobra.Command {
 	return root
 }
 
+// ExitError ends agentic with a specific exit code (hooks need 2 to block a
+// tool call). With a nil Err nothing more is printed.
+type ExitError struct {
+	Code int
+	Err  error
+}
+
+func (x ExitError) Error() string {
+	if x.Err != nil {
+		return x.Err.Error()
+	}
+	return fmt.Sprintf("exit %d", x.Code)
+}
+
 // Execute runs the CLI and returns the exit code.
 func Execute() int {
-	if err := NewRoot(os.Stdout, os.Stderr).Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, "agentic:", err)
-		return 1
+	return ExitCode(NewRoot(os.Stdout, os.Stderr).ExecuteContext(context.Background()), os.Stderr)
+}
+
+// ExitCode prints err and maps it to an exit code.
+func ExitCode(err error, w io.Writer) int {
+	var x ExitError
+	switch {
+	case err == nil:
+		return 0
+	case errors.As(err, &x):
+		if x.Err != nil {
+			fmt.Fprintln(w, "agentic:", x.Err)
+		}
+		return x.Code
 	}
-	return 0
+	fmt.Fprintln(w, "agentic:", err)
+	return 1
 }

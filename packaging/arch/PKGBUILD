@@ -78,7 +78,7 @@ package() {
   install -Dm644 centrala.bash "$pkgdir/usr/share/bash-completion/completions/centrala"
   ln -s centrala "$pkgdir/usr/share/bash-completion/completions/hq"
   install -Dm644 centrala.fish "$pkgdir/usr/share/fish/vendor_completions.d/centrala.fish"
-  install -Dm644 packaging/systemd/agentic-backup.{service,timer} -t "$pkgdir/usr/lib/systemd/user"
+  install -Dm644 packaging/systemd/agentic-{backup,autopilot}.{service,timer} -t "$pkgdir/usr/lib/systemd/user"
   install -Dm644 -t "$pkgdir/usr/share/doc/agentic" docs/ROADMAP.md docs/agentic-*.md
   install -Dm644 harnesses/claude-code/budget-hook/budget_hook.py "$pkgdir/usr/lib/claude-budget/budget_hook.py"
   install -Dm644 packaging/systemd/claude-budget-watch.timer -t "$pkgdir/usr/lib/systemd/user"

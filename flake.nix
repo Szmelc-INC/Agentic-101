@@ -90,6 +90,10 @@
             sed "s|/usr/bin/agentic|$out/bin/agentic|" packaging/systemd/agentic-backup.service \
               > agentic-backup.service
             install -Dm644 agentic-backup.service -t $out/lib/systemd/user
+            install -Dm644 packaging/systemd/agentic-autopilot.timer -t $out/lib/systemd/user
+            sed "s|/usr/bin/agentic|$out/bin/agentic|" packaging/systemd/agentic-autopilot.service \
+              > agentic-autopilot.service
+            install -Dm644 agentic-autopilot.service -t $out/lib/systemd/user
             install -Dm644 LICENSE $out/share/licenses/agentic/LICENSE
           '';
           meta = {
