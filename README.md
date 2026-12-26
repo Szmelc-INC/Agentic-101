@@ -29,7 +29,7 @@ Full map: [INDEX.md](INDEX.md).
 | **ctp** | Teleprompter on top: Claude's step-by-step narration in a pinned tmux strip above the session | [`cmd/ctp`](cmd/ctp), [`internal/`](internal) |
 | **teleprompter** | The same idea as a Claude Code mod, drawn inside the CLI above the prompt | [`harnesses/claude-code/plugins/teleprompter`](harnesses/claude-code/plugins/teleprompter) |
 | **centrala** (`hq`) | Central Claude Code sessions: any mission from anywhere, one workspace each, sticky `cd`, alias-free shell, and `centrala perm` for the agent to tune its own session (live, logged, undoable, guardrailed); plugin with mission context + `/centrala:perm` | [`cmd/centrala`](cmd/centrala), [`docs/centrala.md`](docs/centrala.md) |
-| **claude-budget** | 5h / 7d usage budget: free usage endpoint or live probe, burn projection, alerts, and a `plan` that sizes agents and effort | [`cmd/claude-budget`](cmd/claude-budget), [`docs/claude-budget.md`](docs/claude-budget.md) |
+| **claude-budget** | 5h / 7d usage budget: free usage endpoint or live probe, burn projection, alerts, a `plan` that sizes agents and effort, and `route`: who does a job now (Claude, a `szr` route, WRAPI) | [`cmd/claude-budget`](cmd/claude-budget), [`docs/claude-budget.md`](docs/claude-budget.md) |
 | **statusbar-10k** | Status line with 5h / 7d limits, reset times and live countdowns | [`harnesses/claude-code/statusbar`](harnesses/claude-code/statusbar) |
 
 > Formerly **Szajs-4-Claude**. Old links redirect.

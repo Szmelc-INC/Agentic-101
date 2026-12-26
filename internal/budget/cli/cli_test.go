@@ -11,6 +11,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Szmelc-INC/Agentic-101/internal/budget/plan"
+	"github.com/Szmelc-INC/Agentic-101/internal/budget/route"
 )
 
 // testEnv isolates HOME/XDG so no real cache, config or snapshots are used,
@@ -112,5 +115,36 @@ func TestFreeNeverProbes(t *testing.T) {
 	}
 	if _, err := e.source().Read(context.Background(), time.Now(), false); *calls != 0 {
 		t.Fatalf("free source probed (err %v)", err)
+	}
+}
+
+func TestRouteReadsOnce(t *testing.T) {
+	e, calls := testEnv(t, "probe", fixture(t), nil)
+	e.fresh = true
+	out, err := e.route(time.Now(), plan.Defaults(), "", 0)
+	if err != nil || *calls != 1 {
+		t.Fatalf("route: err=%v probe calls=%d (want 1)", err, *calls)
+	}
+	if len(out.Routes) != len(route.Jobs) || out.Hint != nil || out.Level == "" {
+		t.Fatalf("table: %+v", out)
+	}
+	for _, h := range out.Routes {
+		if h.Job == "private" && h.Target() != "private" {
+			t.Errorf("private left the machine: %+v", h)
+		}
+	}
+	if s := routeText(out); !strings.HasPrefix(s, out.Level+" · plan "+out.Tier) {
+		t.Errorf("text header: %q", s)
+	}
+}
+
+func TestRouteJobSnapshots(t *testing.T) {
+	e, calls := testEnv(t, "snapshots", fixture(t), nil)
+	out, err := e.route(time.Now(), plan.Defaults(), "bulk", 0)
+	if err != nil || *calls != 0 || out.Hint == nil || out.Eco != "UNKNOWN" {
+		t.Fatalf("snapshots route: %+v err=%v calls=%d", out, err, *calls)
+	}
+	if s := routeText(out); strings.Count(s, "\n") != 1 || !strings.HasPrefix(s, out.Hint.Target()+" ") {
+		t.Errorf("one-line form: %q", s)
 	}
 }

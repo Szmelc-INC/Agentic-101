@@ -141,20 +141,28 @@ func (e *env) live(now time.Time) (*calc.Reading, string, error) {
 // status computes the status now: snapshot history (last 8 days) for burn
 // rates, the live probe reading on top for the current values.
 func (e *env) status(now time.Time) (calc.Status, []snap.Snapshot, error) {
+	st, snaps, _, err := e.statusReading(now)
+	return st, snaps, err
+}
+
+// statusReading is status plus the live reading it used (nil when the source
+// is snapshots or every live source failed under auto), so a caller that also
+// needs the plan reads the live source only once.
+func (e *env) statusReading(now time.Time) (calc.Status, []snap.Snapshot, *calc.Reading, error) {
 	snaps, err := snap.Load(e.cfg.Snapshots, now.Add(-8*24*time.Hour).Unix())
 	if err != nil {
-		return calc.Status{}, nil, err
+		return calc.Status{}, nil, nil, err
 	}
 	st := calc.Compute(snaps, now, e.cfg.Params())
 	r, label, err := e.live(now)
 	if err != nil {
-		return st, snaps, err
+		return st, snaps, nil, err
 	}
 	if r != nil {
 		st = calc.ApplyLive(st, *r, now, e.cfg.Params())
 	}
 	st.Source = label
-	return st, snaps, nil
+	return st, snaps, r, nil
 }
 
 func printJSON(v any) error {
@@ -193,7 +201,7 @@ func Execute() int {
 		return source.Names, cobra.ShellCompDirectiveNoFileComp
 	})
 
-	root.AddCommand(nowCmd(e), historyCmd(e), watchCmd(e), ecoCmd(e), planCmd(e), tuiCmd(e), pruneCmd(e), configCmd(e))
+	root.AddCommand(nowCmd(e), historyCmd(e), watchCmd(e), ecoCmd(e), planCmd(e), routeCmd(e), tuiCmd(e), pruneCmd(e), configCmd(e))
 	ui.StyleHelp(root)
 
 	if err := root.Execute(); err != nil {
