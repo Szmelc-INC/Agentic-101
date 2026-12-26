@@ -18,6 +18,7 @@ import (
 
 	bconfig "github.com/Szmelc-INC/Agentic-101/internal/budget/config"
 	"github.com/Szmelc-INC/Agentic-101/internal/budget/ui"
+	"github.com/Szmelc-INC/Agentic-101/internal/centrala"
 	"github.com/Szmelc-INC/Agentic-101/internal/session"
 
 	_ "github.com/Szmelc-INC/Agentic-101/internal/provider/all" // built-in providers
@@ -61,8 +62,8 @@ type entry struct {
 var commands []entry
 
 // Register adds a subcommand factory. order sorts help output (status 10,
-// config 20, snapshot 30, session 40, backup 50, profile 60, army 70,
-// autopilot 75, harness 80, provider 90, zcode 95, tui 100).
+// budget 15, config 20, snapshot 30, session 40, backup 50, profile 60, army 70,
+// autopilot 75, centrala 77, harness 80, provider 90, zcode 95, tui 100).
 func Register(order int, f func(*Env) *cobra.Command) {
 	commands = append(commands, entry{order, f})
 }
@@ -136,6 +137,9 @@ func ExitCode(err error, w io.Writer) int {
 	switch {
 	case err == nil:
 		return 0
+	case errors.Is(err, centrala.ErrRefused): // same code as the centrala binary
+		fmt.Fprintln(w, "agentic:", err)
+		return 3
 	case errors.As(err, &x):
 		if x.Err != nil {
 			fmt.Fprintln(w, "agentic:", x.Err)

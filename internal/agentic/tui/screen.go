@@ -29,6 +29,19 @@ type Screen interface {
 // ReportMsg is sent to every screen after a refresh landed.
 type ReportMsg struct{}
 
+// Addressed messages reach the screen with this title even while another tab
+// is active: use it for results of background loads.
+type Addressed interface{ ScreenTitle() string }
+
+// Titles lists the tab titles in order, lower case.
+func Titles() []string {
+	var out []string
+	for _, s := range buildScreens(Env{}) {
+		out = append(out, strings.ToLower(s.Title()))
+	}
+	return out
+}
+
 // Env is handed to screens that implement Configurable.
 type Env struct {
 	St      ui.Styles

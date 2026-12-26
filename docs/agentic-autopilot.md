@@ -79,6 +79,7 @@ Two workers in a row that fail within 5 minutes stop the autopilot and send a no
 | `score ID V I C R [why]` | used by the ranker |
 | `escalate ID EFFORT [why]` | used by a worker: the next run of this task uses another effort |
 | `wait ID UNIT` | used by a worker: park the task until a long job (a systemd unit) has ended |
+| `agentic tui --tab autopilot` | the same data live, with keys for the switches |
 | `config [--init]`, `prompt NAME` | effective config, prompt templates |
 | `hook pre\|EVENT` | Claude Code hooks; `hook pre` exits with 2 to refuse a tool call |
 

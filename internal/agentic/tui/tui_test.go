@@ -109,7 +109,7 @@ func notWant(t *testing.T, v string, subs ...string) {
 func TestStatusScreen(t *testing.T) {
 	m := newModel(t, fixture(t))
 	v := view(m)
-	want(t, v, "[1] Status", "[2] Sessions", "[3] Profiles", "[4] Backups", "[5] ARMY", "[6] Centrala", "updated 5s ago",
+	want(t, v, "[1] Status", "2 Sessions", "3 Profiles", "4 Backups", "5 ARMY", "6 Centrala", "7 Autopilot", "updated 5s ago",
 		"claude", "5h", " 78%", "7d", " 31%", "reset", "tier", "HIGH", "max agents 3", "effort shift +1", "resume 16:04",
 		"gemini", "boom 429", "Agents", "agent-docs", "port probe", "15:42 ported probe.go", "q quit")
 	notWant(t, v, "write tests") // runner main is not an agent
@@ -134,7 +134,9 @@ func TestTabSwitching(t *testing.T) {
 	if m.active != len(m.screens)-1 { // wraps to the last tab
 		t.Fatalf("shift+tab wrap: active=%d", m.active)
 	}
-	want(t, view(m), "no centrala workspaces") // last tab: Centrala (empty temp HOME)
+	want(t, view(m), "autopilot is not set up") // last tab: Autopilot (no state dir)
+	m = send(t, m, key(tea.KeyShiftTab))
+	want(t, view(m), "no centrala workspaces") // empty temp HOME
 	m = send(t, m, key(tea.KeyShiftTab))
 	want(t, view(m), "ARMY", "PROVIDER")
 	m = send(t, m, typ("3")...)
@@ -163,7 +165,7 @@ func TestPalette(t *testing.T) {
 	}
 	m = send(t, m, typ(":goto 99")...)
 	m = send(t, m, key(tea.KeyEnter))
-	want(t, view(m), "goto: tab 1..6")
+	want(t, view(m), "goto: tab 1..7")
 	m = send(t, m, typ(":bogus")...)
 	m = send(t, m, key(tea.KeyEnter))
 	want(t, view(m), "unknown command: bogus")
@@ -341,7 +343,7 @@ func TestRegisterScreenReplaces(t *testing.T) {
 	registerWeak(30, func() Screen { return &placeholder{title: "Weak"} })
 	RegisterScreen(60, func() Screen { return &placeholder{title: "Extra"} })
 	m := newModel(t, fixture(t))
-	want(t, view(m), "[3] Real", "[6] Extra")
+	want(t, view(m), "3 Real", "6 Extra")
 	notWant(t, view(m), "Profiles", "Weak")
 }
 

@@ -171,8 +171,8 @@ func printJSON(v any) error {
 	return enc.Encode(v)
 }
 
-// Execute runs the CLI.
-func Execute() int {
+// NewRoot builds the command tree (also mounted as `agentic budget`).
+func NewRoot() *cobra.Command {
 	e := &env{}
 	root := &cobra.Command{
 		Use:   "claude-budget",
@@ -203,8 +203,12 @@ func Execute() int {
 
 	root.AddCommand(nowCmd(e), historyCmd(e), watchCmd(e), ecoCmd(e), planCmd(e), routeCmd(e), tuiCmd(e), pruneCmd(e), configCmd(e))
 	ui.StyleHelp(root)
+	return root
+}
 
-	if err := root.Execute(); err != nil {
+// Execute runs the CLI.
+func Execute() int {
+	if err := NewRoot().Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, "claude-budget:", err)
 		return 1
 	}

@@ -271,7 +271,7 @@ func clean(t *testing.T, dir string) {
 			os.Unsetenv(k)
 		}
 	}
-	t.Setenv("PATH", os.Getenv("PATH")) // New replaces it; restore afterwards
+	t.Setenv("PATH", os.Getenv("PATH")) // UsePath replaces it; restore afterwards
 	t.Setenv("HOME", dir)
 	t.Setenv("SANDBOX", dir)
 }
@@ -279,6 +279,7 @@ func clean(t *testing.T, dir string) {
 func (sc scenario) runGo(t *testing.T, dir string, cfg Config) {
 	t.Helper()
 	e := New(cfg)
+	e.UsePath()
 	var err error
 	if sc.ended != nil {
 		err = e.Ended(context.Background(), sc.ended[0], sc.ended[1])

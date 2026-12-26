@@ -17,6 +17,8 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	os.Setenv("XDG_DATA_HOME", dir)
+	os.Setenv("XDG_STATE_HOME", dir) // no autopilot of the developer's machine
+	os.Setenv("AGENTIC_AUTOPILOT_CONFIG", dir+"/none.json")
 	os.Setenv("HOME", dir)       // the Profiles tab reads harness config under HOME
 	os.Setenv("PATH", dir)       // ... and detects harnesses by binary
 	os.Unsetenv("CENTRALA_ROOT") // the Centrala tab must see the empty temp HOME, not a live workspace root
