@@ -252,6 +252,7 @@ func (e *Engine) Tick(ctx context.Context) error {
 		agents = min(agents, 1)
 	}
 	running := e.Units.Running(ctx)
+	e.Regulate(ctx, p, len(running), false) // may change the cap and mode read below
 	if !e.guard(ctx, p, running) || !e.rankGate(ctx, p) {
 		return nil
 	}
@@ -273,6 +274,12 @@ func (e *Engine) Tick(ctx context.Context) error {
 		return nil
 	}
 
+	// Daily review: its own slot, so a full pool can't starve it; the guard above still applies.
+	if every := time.Duration(e.Cfg.Limits.ReviewEveryS) * time.Second; every > 0 && err == nil &&
+		!e.alive(ctx, RoleReview) && now.Sub(e.St.ModTime("review.last")) > every {
+		_ = e.St.Touch("review.last")
+		e.spawnRole(ctx, RoleReview)
+	}
 	slots := min(agents, e.MaxWorkers()) - len(running)
 	line := fmt.Sprintf("%s agents=%d %s slots=%d", head, agents, usage, slots)
 	_ = e.St.Put("last-tick", stamp+" "+line)

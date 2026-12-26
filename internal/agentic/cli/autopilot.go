@@ -58,7 +58,7 @@ func autopilotCmd(e *Env) *cobra.Command {
 	}
 	cmd.AddCommand(
 		&cobra.Command{Use: "status", Short: "Plan, limits, running workers, queue, log tail", Args: cobra.NoArgs, RunE: cmd.RunE},
-		apTick(e), apRank(e), apScore(e), apEscalate(e), apWait(e), apMode(e), apMax(e), apUntil(e), apTrickle(e),
+		apTick(e), apRank(e), apScore(e), apEscalate(e), apWait(e), apMode(e), apMax(e), apUntil(e), apTrickle(e), apRegulate(e),
 		&cobra.Command{Use: "stop", Aliases: []string{"pause"}, Short: "Pause spawning (running workers finish their task)", Args: cobra.NoArgs,
 			RunE: withAutopilot(func(_ *cobra.Command, ap *autopilot.Engine, _ []string) error {
 				if err := ap.Pause(); err != nil {
@@ -101,6 +101,32 @@ func apTick(e *Env) *cobra.Command {
 		}),
 	}
 	cmd.Flags().BoolVar(&dry, "dry-run", false, "print the decisions, change nothing")
+	return cmd
+}
+
+func apRegulate(e *Env) *cobra.Command {
+	var dry bool
+	cmd := &cobra.Command{
+		Use:   "regulate",
+		Short: "Run the pace regulator now (tick runs it every regulate_every_s)",
+		Long: "Measures the 5h burn rate since the last sample, projects u5 at the 5h reset and moves the\n" +
+			"worker cap and mode one step on the ladder (0×NORMAL, 1×NORMAL, 1×HIGH, 2×HIGH, 3×HIGH, 4×HIGH)\n" +
+			"towards min(land5, what the 7d remainder needs). It overrides a manual `max`/`mode` at its next run;\n" +
+			"set limits.regulate_every_s to 0 to turn it off.",
+		Example: "  agentic autopilot regulate --dry-run",
+		Args:    cobra.NoArgs,
+		RunE: withAutopilot(func(cmd *cobra.Command, ap *autopilot.Engine, _ []string) error {
+			if dry {
+				ap.DryRun(e.Out)
+			}
+			d, err := ap.RegulateNow(cmd.Context())
+			if err != nil {
+				return err
+			}
+			return say(e, "regulate: %s", d)
+		}),
+	}
+	cmd.Flags().BoolVar(&dry, "dry-run", false, "print the decision, change nothing")
 	return cmd
 }
 
