@@ -8,4 +8,5 @@ import (
 	_ "github.com/Szmelc-INC/Agentic-101/internal/provider/groq"
 	_ "github.com/Szmelc-INC/Agentic-101/internal/provider/ollama"
 	_ "github.com/Szmelc-INC/Agentic-101/internal/provider/openrouter"
+	_ "github.com/Szmelc-INC/Agentic-101/internal/provider/zai"
 )

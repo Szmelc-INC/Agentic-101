@@ -27,7 +27,7 @@ func providerCmd(e *Env) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "provider",
 		Short: "List, probe and show limits of providers",
-		Long: "Providers are the sources of limits and health (claude, groq, gemini, openrouter, ollama).\n" +
+		Long: "Providers are the sources of limits and health (claude, groq, gemini, openrouter, ollama, zai).\n" +
 			"A probe is cheap and costs no generation tokens; it updates the ledger.",
 		Example: "  agentic provider list\n  agentic provider probe ollama\n  agentic provider limits groq --json",
 		Args:    cobra.NoArgs,

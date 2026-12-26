@@ -33,6 +33,7 @@ const (
 // Origins of limit numbers.
 const (
 	OriginMeasured   = "measured"   // read live from the provider
+	OriginEstimated  = "estimated"  // computed from local logs; may miss usage from elsewhere
 	OriginDocumented = "documented" // from published limits, not measured
 	OriginUnknown    = "unknown"
 )
@@ -42,7 +43,7 @@ type Window struct {
 	Name    string    `json:"name"`              // "5h", "7d", "day", "minute", bucket name
 	Used    float64   `json:"used"`              // fraction 0..1 (-1 = unknown)
 	ResetAt time.Time `json:"reset_at,omitzero"` // zero = unknown / none
-	Origin  string    `json:"origin"`            // measured | documented | unknown
+	Origin  string    `json:"origin"`            // measured | estimated | documented | unknown
 	Note    string    `json:"note,omitempty"`    // e.g. "requests", "tokens"
 }
 

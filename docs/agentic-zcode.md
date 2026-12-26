@@ -10,8 +10,8 @@ with a token meter. Protocol facts below were read from the CLI bundle and check
 | Command | What it does | Cost |
 |---|---|---|
 | `zcode run [prompt...]` | new session in `--cwd`, send the prompt (args, or stdin when none or `-`), wait for the turn to end, print the response or the result JSON (`--json`) | model quota; adds one session to ZCode history |
-| `zcode usage <session-id>` | `session/usage` token meter of any stored session | none |
-| `zcode sessions [--limit N]` | `session/list`, newest first | none |
+| `zcode usage <session-id>` | `session/usage` token meter of any stored session; an unknown id is an error (exit 1) | none |
+| `zcode sessions [--limit N]` | `session/list`, newest first (default 20, `0` = all) | none |
 
 `run` flags:
 
@@ -88,6 +88,10 @@ Server requests the driver answers:
 | `interaction/requestProviderRuntimeHeaders {modelSelection, providerId, accountAccess?, ...}` | `{headersApplied: true, requestAuth: {apiKey}}` when the `--api-key-env` variable is set, else `{headersApplied: false, errorMessage}` |
 | anything else (`session/requestRuntimePreferences`, `session/readReplyLanguage`, `interaction/requestUserInput`, credential cipher, browser, ...) | error -32601; the server falls back to its defaults for preferences and reply language |
 
+`session/usage` answers all zeros for an id it does not know. `zcode usage` therefore checks an empty meter with
+`session/subagents {sessionId}` (read-only; -32004 "Session not found" for an unknown id). `session/list` returns
+50 sessions unless `limit` is sent.
+
 ## Auth: why a run needs a key
 
 `zcode app-server` builds its provider registry in host mode: before every model request it asks its client
@@ -118,7 +122,6 @@ provider (`zai-api`, `bigmodel-api`) plus `--api-key-env` is the more plausible 
   model-list call without creating a session.
 - `account:*` providers likely need the desktop app's `provider/updateAccountConfig` push (see Auth); the
   default `--model` may fail headless. Model ids of the API-key providers are not yet known.
-- `zcode usage <id>` returns all zeros (exit 0) for an unknown session id; it cannot tell "unknown" from
-  "0 tokens".
 - `interaction/requestUserInput` (model questions, MCP elicitation) is refused; the turn continues without it.
-- GLM limits are not yet registered in `agentic army`.
+- The coding plan's remaining quota cannot be read from Z.ai; `agentic army` estimates it from the local request
+  log (provider `zai`, see [agentic-army.md](agentic-army.md)).

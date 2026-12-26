@@ -57,7 +57,7 @@ func (a *armyScreen) View(r *state.Report, w, h int) string {
 		names, used, resets := []string{}, []string{}, []string{}
 		for _, win := range p.Windows {
 			names = append(names, win.Name)
-			if win.Used < 0 || win.Origin != provider.OriginMeasured {
+			if win.Used < 0 || win.Origin != provider.OriginMeasured && win.Origin != provider.OriginEstimated {
 				used = append(used, "?")
 			} else {
 				used = append(used, fmt.Sprintf("%.0f", win.Used*100))
