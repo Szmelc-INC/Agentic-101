@@ -154,6 +154,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		return m.key(msg)
 	}
+	if a, ok := msg.(Addressed); ok {
+		for i, s := range m.screens {
+			if s.Title() == a.ScreenTitle() {
+				ns, c := s.Update(msg, &m.report)
+				m.screens[i] = ns
+				return m, c
+			}
+		}
+		return m, nil
+	}
 	// anything else goes to the active screen
 	return m.toScreen(msg)
 }
@@ -428,18 +438,29 @@ func (m Model) View() string {
 	return m.tabBar() + "\n" + st.Line.Render(strings.Repeat("─", m.w)) + "\n" + clip(body, m.w, m.h-3) + "\n" + m.footer()
 }
 
-func (m Model) tabBar() string {
+// tabs renders the tab labels; each level is narrower than the one before:
+// 0 = padded, 1 = without brackets, 2 = only the active tab has a name.
+func (m Model) tabs(level int) string {
 	st := m.o.St
 	var parts []string
 	for i, s := range m.screens {
 		label := fmt.Sprintf("[%d] %s", i+1, s.Title())
-		if i == m.active {
+		switch {
+		case i == m.active:
 			parts = append(parts, st.Title.Render(label))
-		} else {
+		case level == 0:
 			parts = append(parts, st.Silver.Render(" "+label+" "))
+		case level == 1:
+			parts = append(parts, st.Silver.Render(fmt.Sprintf("%d %s", i+1, s.Title())))
+		default:
+			parts = append(parts, st.Silver.Render(fmt.Sprintf("[%d]", i+1)))
 		}
 	}
-	left := strings.Join(parts, " ")
+	return strings.Join(parts, " ")
+}
+
+func (m Model) tabBar() string {
+	st := m.o.St
 	var right string
 	switch {
 	case m.loading:
@@ -449,11 +470,14 @@ func (m Model) tabBar() string {
 	default:
 		right = st.Dim.Render("updated " + agoSec(m.report.At, m.o.Now()))
 	}
-	gap := m.w - lipgloss.Width(left) - lipgloss.Width(right)
-	if gap < 1 {
-		return ansi.Truncate(left, m.w, "")
+	var left string
+	for level := range 3 {
+		left = m.tabs(level)
+		if gap := m.w - lipgloss.Width(left) - lipgloss.Width(right); gap >= 1 {
+			return left + strings.Repeat(" ", gap) + right
+		}
 	}
-	return left + strings.Repeat(" ", gap) + right
+	return ansi.Truncate(left, m.w, "")
 }
 
 func (m Model) footer() string {

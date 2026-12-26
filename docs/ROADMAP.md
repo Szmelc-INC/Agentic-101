@@ -12,6 +12,8 @@ how do I switch or restore them. Everything scriptable (CLI, `--json`) and brows
 ```
 agentic
   status [--json]                     one screen: budget, running agents, sessions, health
+  budget   now|plan|route|watch|…                  = claude-budget
+  centrala [MISSION]|ls|resume|perm|…             = centrala (alias hq)
   config   list|show|edit|diff <harness>
   snapshot create|list|diff|restore <harness> [name]
   session  list|show|resume|export|board [id]     board = .sessions GOALS/TASKS view
@@ -129,7 +131,7 @@ New work plugs in here without touching callers.
 | `autopilot.TaskSource`, `Budget`, `Units`, `Notifier` | [internal/autopilot](../internal/autopilot/contracts.go) | new task source or process manager = one implementation; the engine never calls programs itself |
 | Styles, gauges, tables, colored help | [internal/budget/ui](../internal/budget/ui) | reuse; palette from `config.Default().Colors` |
 
-Register orders: status 10, config 20, snapshot 30, session 40, backup 50, profile 60, army 70, autopilot 75, harness 80,
+Register orders: status 10, budget 15, config 20, snapshot 30, session 40, backup 50, profile 60, army 70, autopilot 75, centrala 77, harness 80,
 provider 90, zcode 95, tui 100.
 
 ## NEXT

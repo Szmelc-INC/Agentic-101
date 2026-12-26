@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Szmelc-INC/Agentic-101/internal/centrala"
 )
 
 func TestAutopilotHookExitCode(t *testing.T) {
@@ -70,5 +72,26 @@ func TestAutopilotCommands(t *testing.T) {
 		if out := run(t, append([]string{"autopilot"}, strings.Fields(c.args)...)...); !strings.Contains(out, c.want) {
 			t.Errorf("%s: %q, want %q", c.args, out, c.want)
 		}
+	}
+}
+
+func TestMountedCommands(t *testing.T) {
+	var b bytes.Buffer
+	if c := ExitCode(centrala.ErrRefused, &b); c != 3 {
+		t.Fatalf("refused: exit %d, the centrala binary uses 3", c)
+	}
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("CENTRALA_ROOT", t.TempDir())
+	if out := run(t, "centrala", "ls", "--json"); strings.TrimSpace(out) == "" {
+		t.Fatal("centrala ls printed nothing")
+	}
+	root := NewRoot(&b, &b)
+	for _, p := range [][]string{{"budget", "plan"}, {"centrala", "perm"}, {"hq", "resume"}, {"ap", "tick"}} {
+		if c, _, err := root.Find(p); err != nil || c.Name() != p[1] {
+			t.Errorf("%v: %v %v", p, c.CommandPath(), err)
+		}
+	}
+	if c, _, _ := root.Find([]string{"budget", "completion"}); c.Name() == "completion" {
+		t.Error("mounted commands must not have their own completion")
 	}
 }

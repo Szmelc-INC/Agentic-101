@@ -199,12 +199,16 @@ func (n CmdNotifier) Notify(ctx context.Context, level, title string, fields ...
 	_, _ = run(ctx, nil, n.Cmd, args...)
 }
 
-// New builds the engine with the built-in contracts. It exports cfg.Path as
-// $PATH, so timer runs and shell runs find the same programs.
-func New(cfg Config) *Engine {
-	if cfg.Path != "" {
-		_ = os.Setenv("PATH", cfg.Path)
+// UsePath exports cfg.Path as $PATH of this process, so timer runs and shell
+// runs find the same programs.
+func (e *Engine) UsePath() {
+	if e.Cfg.Path != "" {
+		_ = os.Setenv("PATH", e.Cfg.Path)
 	}
+}
+
+// New builds the engine with the built-in contracts.
+func New(cfg Config) *Engine {
 	return &Engine{
 		Cfg:    cfg,
 		St:     State{Dir: cfg.StateDir, Now: time.Now},

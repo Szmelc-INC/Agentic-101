@@ -26,6 +26,7 @@ func openAutopilot() (*autopilot.Engine, error) {
 		return nil, err
 	}
 	e := autopilot.New(cfg)
+	e.UsePath()
 	return e, e.St.Init()
 }
 

@@ -65,11 +65,11 @@ func RenderWorker(s ui.Styles, w Worker) string {
 
 // RenderQueued is one queue row.
 func RenderQueued(s ui.Styles, q Queued) string {
-	out := fmt.Sprintf("%s  %-2s  %5s  %s", s.Accent.Render(fmt.Sprintf("%-7s", q.ID)), q.Prio, num(q.Rank), q.Title)
-	if q.WaitsFor != "" {
-		out += s.Dim.Render("  (waits for " + q.WaitsFor + ")")
+	title := q.Title
+	if q.WaitsFor != "" { // first, so a narrow terminal does not cut it off
+		title = s.Silver.Render("waits for "+q.WaitsFor) + "  " + title
 	}
-	return out
+	return fmt.Sprintf("%s  %-2s  %5s  %s", s.Accent.Render(fmt.Sprintf("%-7s", q.ID)), q.Prio, num(q.Rank), title)
 }
 
 // RenderLog colors one event line.
